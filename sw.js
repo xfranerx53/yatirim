@@ -1,4 +1,4 @@
-const VERSION = 'portfoy-v21';
+const VERSION = 'portfoy-v22';
 const SHELL = ['./', './index.html', './stil.css', './hesap.js', './uygulama.js', './yazi/archivo-latin.woff2', './yazi/archivo-ext.woff2', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const CDN = ['www.gstatic.com'];
 const NEVER = ['firebaseio.com', 'googleapis.com', 'frankfurter.app', 'frankfurter.dev', 'workers.dev']; // canlı veri: asla önbellekleme
