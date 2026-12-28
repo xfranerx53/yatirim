@@ -1,12 +1,11 @@
 {
-  "aciklama": "Takip edilen varlıklar. ad=ekranda, yahoo=veri sembolü, tip, para, maliyet=ortalama maliyet (başlangıç; uygulamadan düzenlenebilir), haber=Türkçe haber araması fonlar=TEFAS fonları (fvt.com.tr/ekofin kaynağı).",
+  "aciklama": "Takip edilen varlıklar. ad=defterdeki ad, yahoo=veri sembolü, tip (BIST/ABD/kripto), para, haber=Türkçe haber araması. fonlar=TEFAS fonları (fvt.com.tr/ekofin kaynağı). Kişisel veri (adet, maliyet) buraya yazılmaz.",
   "liste": [
     {
       "ad": "THYAO",
       "yahoo": "THYAO.IS",
       "tip": "BIST",
       "para": "TL",
-      "maliyet": 327.26,
       "haber": "THYAO Türk Hava Yolları hisse"
     },
     {
@@ -14,7 +13,6 @@
       "yahoo": "TUPRS.IS",
       "tip": "BIST",
       "para": "TL",
-      "maliyet": 231.56,
       "haber": "TUPRS Tüpraş hisse"
     },
     {
@@ -22,7 +20,6 @@
       "yahoo": "FROTO.IS",
       "tip": "BIST",
       "para": "TL",
-      "maliyet": 88.52,
       "haber": "FROTO Ford Otosan hisse"
     },
     {
@@ -30,7 +27,6 @@
       "yahoo": "BIMAS.IS",
       "tip": "BIST",
       "para": "TL",
-      "maliyet": 381.33,
       "haber": "BIMAS BİM hisse"
     },
     {
@@ -38,7 +34,6 @@
       "yahoo": "KCHOL.IS",
       "tip": "BIST",
       "para": "TL",
-      "maliyet": 196.48,
       "haber": "KCHOL Koç Holding hisse"
     },
     {
@@ -46,7 +41,6 @@
       "yahoo": "ORZAX.IS",
       "tip": "BIST",
       "para": "TL",
-      "maliyet": 69.0,
       "haber": "ORZAX Orzax hisse"
     },
     {
@@ -54,7 +48,6 @@
       "yahoo": "PAXG-USD",
       "tip": "kripto",
       "para": "USD",
-      "maliyet": 4001.36,
       "haber": "altın ons fiyat"
     },
     {
@@ -62,7 +55,6 @@
       "yahoo": "UUUU",
       "tip": "ABD",
       "para": "USD",
-      "maliyet": 10.17,
       "haber": "Energy Fuels uranyum hisse"
     },
     {
@@ -70,7 +62,6 @@
       "yahoo": "GOOGL",
       "tip": "ABD",
       "para": "USD",
-      "maliyet": 324.21,
       "haber": "Alphabet Google hisse"
     },
     {
@@ -78,7 +69,6 @@
       "yahoo": "NVDA",
       "tip": "ABD",
       "para": "USD",
-      "maliyet": 185.35,
       "haber": "Nvidia hisse"
     }
   ],
@@ -86,8 +76,7 @@
     {
       "ad": "YAY (fon)",
       "kod": "YAY",
-      "para": "TL",
-      "maliyet": 1776.1
+      "para": "TL"
     }
   ]
 }

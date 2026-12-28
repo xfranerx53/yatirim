@@ -159,6 +159,13 @@ def fon_fiyat(kod):
 
 try: eski_gecmis=json.load(open("gecmis.json"))
 except Exception: eski_gecmis={}
+# Dolar kuru geçmişi: uygulamadaki TL değer geçmişi için
+try: gecmis["USDTRY"]={datetime.datetime.fromtimestamp(r[3],datetime.timezone.utc).strftime("%Y-%m-%d"):round(r[2],4) for r in ohlc("USDTRY=X","3y","1d")[-800:]}
+except Exception as e:
+    print("kur hata",e)
+    if eski_gecmis.get("USDTRY"): gecmis["USDTRY"]=eski_gecmis["USDTRY"]
+# Bir varlığın verisi o gün alınamadıysa eski geçmişi silinmesin
+for ad,g in eski_gecmis.items(): gecmis.setdefault(ad,g)
 for fv in json.load(open("semboller.json")).get("fonlar",[]):
     sr=fon_fiyat(fv["kod"])
     if len(sr)>=2:
