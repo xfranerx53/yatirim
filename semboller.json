@@ -70,6 +70,13 @@
       "tip": "ABD",
       "para": "USD",
       "haber": "Nvidia hisse"
+    },
+    {
+      "ad": "BTC",
+      "yahoo": "BTC-USD",
+      "tip": "kripto",
+      "para": "USD",
+      "haber": "Bitcoin BTC fiyat"
     }
   ],
   "fonlar": [
