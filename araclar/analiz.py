@@ -41,7 +41,7 @@ def piyasa(kodlar, sembol, bist_mi):
         except Exception as e: print("temel hata", k, repr(e)[:120])
     ix = F["XU100.IS" if bist_mi else "^GSPC"].index; M = {}
     for c in O.ORAN + U.YON:
-        kay = TK if c in U.YON else TM; M[c] = pd.DataFrame({k: x[c].astype(float) for k, x in kay.items() if c in x}).reindex(ix, method="ffill", limit=5)
+        kay = TK if c in U.YON else TM; z = {k: x[c].astype(float) for k, x in kay.items() if c in x}; M[c] = pd.DataFrame(z).reindex(ix, method="ffill", limit=5) if z else pd.DataFrame(index=ix, dtype=float)
         M[c] = M[c].reindex(columns=sorted(TK))
     T, Fm, S = U.hisse_puan(M); return {"T": T, "F": Fm, "S": S, "M": M, "TK": TK, "TM": TM, "DN": DN, "R": {c: U.sira(m) for c, m in M.items()}}
 PB, PA = piyasa(ev_b, lambda k: k + ".IS", True), piyasa(ev_a, lambda k: k, False)
