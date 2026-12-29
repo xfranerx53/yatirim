@@ -132,7 +132,7 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--tabela); m
 
 .grafik { position: relative; touch-action: pan-y; }
 .grafik svg { display: block; width: 100%; height: auto; }
-.grafik text { fill: var(--soluk); font-size: 12px; }
+.grafik text { fill: var(--soluk); font-size: 12px; paint-order: stroke; stroke: var(--zemin); stroke-width: 4px; stroke-linejoin: round; }
 .ipucu { position: absolute; top: 4px; pointer-events: none; background: var(--zemin); border: 1px solid var(--cizgi); border-radius: 6px; padding: 7px 10px; font-size: 13px; white-space: nowrap; }
 
 #giris { position: fixed; inset: 0; z-index: 90; background: var(--zemin); display: grid; place-items: center; padding: 20px; overflow: auto; }
