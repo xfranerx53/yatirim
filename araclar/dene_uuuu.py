@@ -1,11 +1,6 @@
-import json, veri
+import veri
 from veri import *
-o=["# Büyük kalemler"]
-for k in ("UUUU","NVDA"):
-    son="2026-09-30" if k=="UUUU" else "2026-10-25"
-    for ns,G in json.loads(getir(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{int(veri.CIK[k]):010d}.json",GENEL))["facts"].items():
-
-        for t,x in G.items():
-            for r in x.get("units",{}).get("USD",[]):
-                if r["end"]==son and "start" not in r and r["form"]=="10-Q" and abs(r["val"])>(5e7 if k=="UUUU" else 1e10): o.append(f"{k} {ns} {t} {r['val']/1e6:.0f}")
+r=bist_bilanco(["ORZAX","THYAO"])
+o=["# ORZAX ham"]; d=r.get("ORZAX") if isinstance(r,dict) else r
+for k in sorted(d): o.append(f"{k} "+str({a:(round(b/1e6,1) if isinstance(b,(int,float)) else b) for a,b in d[k].items()} if isinstance(d[k],dict) else d[k])[:900])
 open("dene_uuuu.md","w").write("\n".join(o))
