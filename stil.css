@@ -31,6 +31,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 .blok { padding: 20px 0; border-top: 1px solid var(--cizgi); }
 .blok:first-child { border-top: 0; padding-top: 8px; }
 h2 { font-size: 17px; font-weight: 650; margin-bottom: 10px; }
+.uyari { margin-top: 10px; padding-left: 12px; border-left: 3px solid var(--tabela); max-width: 64ch; }
 .not { font-size: 13px; color: var(--soluk); max-width: 68ch; }
 .not + .not, .blok > .not:last-child:not(:first-child) { margin-top: 10px; }
 .arti { color: var(--arti); } .eksi { color: var(--eksi); } .soluk { color: var(--soluk); }
