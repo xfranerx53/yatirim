@@ -1,60 +1,9 @@
-# Büyük kalemler
-UUUU us-gaap AccumulatedDepreciationDepletionAndAmortizationPropertyPlantAndEquipment 54
-UUUU us-gaap Assets 1725
-UUUU us-gaap AssetsCurrent 980
-UUUU us-gaap CashAndCashEquivalentsAtCarryingValue 76
-UUUU us-gaap CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents 99
-UUUU us-gaap CommonStockValue 1547
-UUUU us-gaap InventoryNet 90
-UUUU us-gaap Liabilities 758
-UUUU us-gaap LiabilitiesAndStockholdersEquity 1725
-UUUU us-gaap LongTermDebt 679
-UUUU us-gaap MineralPropertiesNet 369
-UUUU us-gaap PropertyPlantAndEquipmentGross 190
-UUUU us-gaap PropertyPlantAndEquipmentNet 135
-UUUU us-gaap RetainedEarningsAccumulatedDeficit -586
-UUUU us-gaap StockholdersEquity 962
-UUUU us-gaap StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest 967
-UUUU us-gaap MineralPropertiesGross 377
-UUUU us-gaap AssetsFairValueDisclosure 805
-UUUU us-gaap FiniteLivedIntangibleAssetsNet 77
-UUUU us-gaap DebtInstrumentCarryingAmount 700
-UUUU us-gaap DebtInstrumentFairValue 611
-UUUU us-gaap RevenueRemainingPerformanceObligation 150
-UUUU us-gaap SeniorLongTermNotes 679
-UUUU us-gaap SeniorNotes 679
-UUUU us-gaap FiniteLivedIntangibleAssetsGross 78
-UUUU us-gaap Goodwill 57
-UUUU us-gaap InventoryFinishedGoods 51
-NVDA us-gaap AccountsPayableCurrent 21074
-NVDA us-gaap AccountsReceivableNetCurrent 81033
-NVDA us-gaap AccruedLiabilitiesCurrent 33287
-NVDA us-gaap AdditionalPaidInCapital 10307
-NVDA us-gaap Assets 372188
-NVDA us-gaap AssetsCurrent 221994
-NVDA us-gaap AvailableForSaleSecuritiesDebtMaturitiesWithinOneYearFairValue 31700
-NVDA us-gaap AvailableForSaleSecuritiesDebtSecurities 36200
-NVDA us-gaap CashAndCashEquivalentsAtCarryingValue 29089
-NVDA us-gaap CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents 29089
-NVDA us-gaap DebtSecuritiesAvailableForSaleContinuousUnrealizedLossPositionLessThan12Months 17600
-NVDA us-gaap DeferredIncomeTaxAssetsNet 11383
-NVDA us-gaap EmployeeServiceShareBasedCompensationNonvestedAwardsTotalCompensationCostNotYetRecognized 19100
-NVDA us-gaap EquitySecuritiesFvNi 44219
-NVDA us-gaap Goodwill 26451
-NVDA us-gaap InventoryNet 39724
-NVDA us-gaap InventoryRawMaterialsNetOfReserves 15802
-NVDA us-gaap InventoryWorkInProcessNetOfReserves 17767
-NVDA us-gaap Liabilities 105522
-NVDA us-gaap LiabilitiesAndStockholdersEquity 372188
-NVDA us-gaap LiabilitiesCurrent 54361
-NVDA us-gaap LongTermDebt 32371
-NVDA us-gaap LongTermDebtNoncurrent 32371
-NVDA us-gaap OtherAssetsNoncurrent 17166
-NVDA us-gaap OtherLiabilitiesNoncurrent 13013
-NVDA us-gaap PropertyPlantAndEquipmentNet 19227
-NVDA us-gaap RetainedEarningsAccumulatedDeficit 256394
-NVDA us-gaap StockholdersEquity 266666
-NVDA us-gaap StockRepurchaseProgramRemainingAuthorizedRepurchaseAmount1 227300
-NVDA us-gaap EquitySecuritiesWithoutReadilyDeterminableFairValueAmount 61650
-NVDA us-gaap LongTermDebtFairValue 29400
-NVDA us-gaap DebtSecuritiesCurrent 24423
+# ORZAX ham
+2023-12 {'donen': 4304.4, 'nakit': 103.2, 'finyat': 143.3, 'alacak': 2404.4, 'stok': 806.9, 'varlik': 5226.5, 'kvyuk': 2743.3, 'kvborc': 1214.9, 'uvborc': 378.2, 'ozkaynak': 2089.9, 'sermaye': 307.0, 'dnet': 966.4, 'satis': 7617.8, 'brut': 3570.4, 'faaliyet': 2054.3, 'net': 966.4, 'amort': 279.0, 'isletme': 1744.2, 'yatirim': -393.0, 'fcf': 1351.2}
+2024-12 {'donen': 4599.3, 'nakit': 253.0, 'finyat': 377.7, 'alacak': 1504.9, 'stok': 988.4, 'varlik': 5523.0, 'kvyuk': 2490.0, 'kvborc': 1437.0, 'uvborc': 178.5, 'ozkaynak': 2815.6, 'sermaye': 307.0, 'dnet': 725.3, 'satis': 5714.6, 'brut': 3710.0, 'faaliyet': 2057.4, 'net': 725.3, 'amort': 247.8, 'isletme': 755.7, 'yatirim': -268.6, 'fcf': 487.0}
+2025-12 {'donen': 8652.2, 'nakit': 337.4, 'finyat': 28.6, 'alacak': 2773.9, 'stok': 1520.3, 'varlik': 9964.1, 'kvyuk': 4816.4, 'kvborc': 3151.1, 'uvborc': 544.6, 'ozkaynak': 4364.5, 'sermaye': 307.0, 'dnet': 1189.4, 'satis': 7331.5, 'brut': 4747.3, 'faaliyet': 2477.2, 'net': 1052.8, 'amort': 253.3, 'isletme': -703.2, 'yatirim': -484.9, 'fcf': -1188.1}
+2026-03 {'donen': 8502.8, 'nakit': 963.1, 'finyat': 44.6, 'alacak': 2934.3, 'stok': 1574.4, 'varlik': 9842.7, 'kvyuk': 5286.8, 'kvborc': 3438.5, 'uvborc': 945.2, 'ozkaynak': 3336.2, 'sermaye': 307.0, 'dnet': 348.5, 'satis': 2631.8, 'brut': 1700.9, 'faaliyet': 821.7, 'net': 348.5, 'amort': 63.0, 'isletme': 620.4, 'yatirim': -246.3, 'fcf': 374.1}
+2026-06 {'donen': 8512.9, 'nakit': 896.3, 'finyat': 38.4, 'alacak': 2216.2, 'stok': 2061.5, 'varlik': 10111.9, 'kvyuk': 5458.1, 'kvborc': 4129.3, 'uvborc': 979.4, 'ozkaynak': 3539.5, 'sermaye': 307.0, 'dnet': 306.4, 'satis': 4525.9, 'brut': 2963.5, 'faaliyet': 1251.5, 'net': 306.4, 'amort': 136.5, 'isletme': 601.1, 'yatirim': -259.3, 'fcf': 341.8}
+2026-09 {'donen': 8516.1, 'nakit': 639.8, 'finyat': 1409.1, 'alacak': 3700.6, 'stok': 1708.3, 'varlik': 12321.7, 'kvyuk': 4704.1, 'kvborc': 3256.0, 'uvborc': 977.4, 'ozkaynak': 6549.3, 'sermaye': 338.5, 'dnet': 1050.3, 'satis': 7612.8, 'brut': 4987.5, 'faaliyet': 2205.9, 'net': 1050.3, 'amort': 218.2, 'isletme': 1180.8, 'yatirim': -502.1, 'fcf': -708.1}
+_t 739979
+_yok ['2014-12', '2015-03', '2015-06', '2015-09', '2015-12', '2016-03', '2016-06', '2016-09', '2016-12', '2017-03', '2017-06', '2017-09', '2017-12', '2018-03', '2018-06', '2018-09', '2018-12', '2019-03', '2019-06', '2019-09', '2019-12', '2020-03', '2020-06', '2020-09', '2020-12', '2021-03', '2021-06', '2021-09', '2021-12', '2022-03', '2022-06', '2022-09', '2022-12', '2023-03', '2023-06', '2023-09', '2024-03', '2024-06', '2024-09', '2025-03', '2025-06', '2025-09']
