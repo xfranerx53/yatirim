@@ -33,6 +33,15 @@ def oku(ad):
         with gzip.open(f"{OB}/{ad}.json.gz", "rt", encoding="utf-8") as f: return json.load(f)
     except Exception: return None
 
+def son_bilinen(ad, f, bos=None):
+    """Kaynağa ulaşılamazsa ya da boş dönerse son başarılı veriyi kullanır; tek kaynak bütün analizi durdurmaz."""
+    try:
+        x = f()
+        if x: sakla(ad, x); return x
+        print("kaynak boş döndü:", ad)
+    except Exception as e: print("kaynağa ulaşılamadı:", ad, repr(e)[:120])
+    x = oku(ad); return bos if x is None else x
+
 # ---------- fiyat ----------
 def fiyat(sem, yil=15):
     """Günlük tablo: h l c (bölünme düzeltilmiş), a (temettü dahil), v; df.attrs['bol'] = {tarih: oran}"""
@@ -215,7 +224,9 @@ def fon_icerik(kod):
     r = re.findall(r'<td[^>]*>([A-Z][A-Z0-9.\-]{0,9})</td><td[^>]*>([^<]{2,80})</td><td[^>]*>%(?:<!-- -->)?([\d.,]+)</td>', t); g = {}
     for s, a, w in r: g.setdefault(s, (s, a, float(w.replace(".", "").replace(",", ".")) if "," in w else float(w)))
     return sorted(g.values(), key=lambda x: -x[2])
-def btc_mvrv():
+def _mvrv():
     L, url = [], "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=CapMVRVCur&frequency=1d&page_size=10000&start_time=2011-01-01"
     while url: d = json.loads(getir(url, GENEL)); L += d["data"]; url = d.get("next_page_url")
-    return pd.Series({pd.Timestamp(x["time"][:10]): float(x["CapMVRVCur"]) for x in L if x.get("CapMVRVCur")}).sort_index()
+    return {x["time"][:10]: float(x["CapMVRVCur"]) for x in L if x.get("CapMVRVCur")}
+def btc_mvrv():
+    d = son_bilinen("mvrv", _mvrv, {}); return pd.Series({pd.Timestamp(k): v for k, v in d.items()}, dtype=float).sort_index()

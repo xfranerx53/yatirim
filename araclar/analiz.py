@@ -18,7 +18,7 @@ def r(x, n=2): return None if x is None or not np.isfinite(x) else round(float(x
 # ---------- veri ----------
 bist = [v["ad"] for v in LISTE if v["tip"] == "BIST"]; abd = [v["yahoo"] for v in LISTE if v["tip"] == "ABD"]
 ev_b, ev_a = sorted(set(V.BIST) | set(bist)), sorted(set(V.ABD) | set(abd))
-icerik = {f["kod"]: V.fon_icerik(f["kod"]) for f in FON}
+icerik = {f["kod"]: V.son_bilinen("fon_" + f["kod"], lambda k=f["kod"]: V.fon_icerik(k), []) for f in FON}
 fon_h = [s for L in icerik.values() for s, _, _ in L if s in V.CIK]; ev_a = sorted(set(ev_a) | set(fon_h))
 EK = ["USDTRY=X", "XU100.IS", "^GSPC", "GC=F", "DX-Y.NYB", "^TNX", "QQQ", "SMH"] + [v["yahoo"] for v in LISTE if v["tip"] == "kripto"]
 F = V.fiyatlar([k + ".IS" for k in ev_b] + ev_a + EK, 8)
@@ -168,6 +168,12 @@ def tekli(v, para, df, isaret, Fm, detay, temel_ad):
     if len(df) > 63: d["destek"], d["direnc"] = r(df.l[-63:].min()), r(df.h[-63:].max())
     d["arti"], d["eksi"] = detay.get("_a", []) + [x[2] for x in g if x[1]][:3], detay.get("_e", []) + [x[2] for x in g if not x[1]][:3]; d.pop("_a", 0); d.pop("_e", 0); ekle(v, para, T, Fm, df.a, df.c, d, gecmis_temel=not detay.get("benzer"))
 
+ESKI_S = yukle("puan_gecmis.json", {})
+def olmadi(v, tip, e):
+    """Bir varlık hesaplanamadıysa üç güne kadar önceki puanı "eski" işaretiyle kalır; diğer varlıklar etkilenmez."""
+    import traceback; traceback.print_exc(); x = ESKI.get(v["ad"], {})
+    if x.get("puan") is not None and ESKI_T and (SIMDI - ESKI_T).total_seconds() < 72 * 3600: VAR.append({**x, "eski": x.get("eski") or str(ESKI_T.date())}); SERI.update({v["ad"]: ESKI_S[v["ad"]]} if v["ad"] in ESKI_S else {})
+    else: VAR.append({"ad": v["ad"], "tip": tip, "para": v["para"], "hata": repr(e)[:120]})
 for v in LISTE:
     try:
         if v["yahoo"] not in F: raise RuntimeError("fiyat alınamadı")
@@ -179,8 +185,7 @@ for v in LISTE:
             gc, dx, tn = F["GC=F"], F["DX-Y.NYB"].a, F["^TNX"].a; f = U.makro_altin(dx, tn); df = F[v["yahoo"]]; d3, f3 = dx.iloc[-1] / dx.iloc[-64] - 1, tn.iloc[-1] - tn.iloc[-64]
             c1 = f"Dolar endeksi 3 ayda {yz(d3, 1)} {'yükseldi' if d3 > 0 else 'geriledi'}"; c2 = f"ABD 10 yıllık faizi 3 ayda {sy(abs(f3), 2)} puan {'arttı' if f3 > 0 else 'düştü'}"
             tekli(v, "USD", df, gc, f.reindex(gc.index, method="ffill", limit=7), {"temel_detay": {"donem": str(dx.index[-1].date()), "tablo": [["makro", "Dolar endeksi (3 ay)", f"{'+' if d3 > 0 else '−'}{yz(d3, 1)}", None, None], ["makro", "ABD 10 yıllık faizi (3 ay)", f"{'+' if f3 > 0 else '−'}{sy(abs(f3), 2)} puan", None, None]]}, "_a": [c for c, x in ((c1, d3), (c2, f3)) if x < 0], "_e": [c for c, x in ((c1, d3), (c2, f3)) if x >= 0]}, "Dolar ve faiz")
-    except Exception as e:
-        import traceback; traceback.print_exc(); VAR.append({"ad": v["ad"], "tip": v["tip"], "para": v["para"], "hata": repr(e)[:120]})
+    except Exception as e: olmadi(v, v["tip"], e)
 
 # ---------- fon ----------
 def fon_fiyat(kod):
@@ -208,8 +213,7 @@ for f in FON:
         L = [(s, a, w) for s, a, w in icerik[f["kod"]] if s in PA["F"] and PA["F"][s].dropna().size]; W = sum(x[2] for x in L); q = pd.DataFrame({s: PA["F"][s].ffill(limit=5) for s, _, _ in L}); w_ = pd.Series({s: w for s, _, w in L}); Fm = ((q * w_).sum(axis=1) / (q.notna() * w_).sum(axis=1)).where(q.notna().sum(axis=1) >= min(3, len(L))) if L else None
         tek = {"kod": f["kod"], "benzer": True, "gercek_bas": str(g.index[0].date()), "temel_detay": {"donem": None, "kapsam": r(W, 0), "tablo": [["icerik", a, f"%{sy(w)}", None, r(PA["F"][s].dropna().iloc[-1], 0)] for s, a, w in L]}}
         gercek = pd.DataFrame({k: g for k in ("h", "l", "c", "a")}).assign(v=0.0); tekli({**f, "tip": "fon"}, f["para"], df, df, Fm.reindex(df.index, method="ffill", limit=7) if Fm is not None else None, tek, "İçindeki hisseler")
-    except Exception as e:
-        import traceback; traceback.print_exc(); VAR.append({"ad": f["ad"], "tip": "fon", "para": f["para"], "hata": repr(e)[:120]})
+    except Exception as e: olmadi(f, "fon", e)
 
 # ---------- aylık alım denemesi: aynı para, dört farklı kural ----------
 def aylik():
@@ -231,16 +235,16 @@ def aylik():
             x = p * w / w.sum(); N[k] += (x * (1 - MASRAF) / f).fillna(0); C[k] += x.fillna(0)
     return {"ay": yat, "bas": str(ay.iloc[0].date()), "varlik": int(P_.shape[1]), **{k: r(100 * ((N[k] * son).sum() + kasa[k]) / yat - 100, 1) for k in K}}
 try: df_fon = df.a; AYLIK = aylik()
-except Exception as e: import traceback; traceback.print_exc(); AYLIK = None
+except Exception as e: import traceback; traceback.print_exc(); AYLIK = _e.get("aylik")
 
-try: H.cevir([v["haber_detay"] for v in VAR])
+try: H.cevir([v["haber_detay"] for v in VAR if v.get("haber_detay")])
 except Exception as e: print("çeviri yapılamadı", repr(e)[:150])
 
 # ---------- sicil: her gün gerçekten verilen puan ----------
 sic = yukle("sicil.json", {"bas": str(SIMDI.date()), "gun": {}}); bugun = (SIMDI + datetime.timedelta(hours=3)).strftime("%Y-%m-%d")
-sic["gun"][bugun] = {v["ad"]: [v["puan"], v["teknik"], v["temel"], v["haber"], v["fiyat"]] for v in VAR if v.get("puan") is not None}; yaz("sicil.json", sic)
+sic["gun"][bugun] = {v["ad"]: [v["puan"], v["teknik"], v["temel"], v["haber"], v["fiyat"]] for v in VAR if v.get("puan") is not None and not v.get("eski")}
 
-if sum(1 for v in VAR if v.get("puan") is not None) < 6: raise SystemExit("çoğu varlık için puan üretilemedi, dosyalar değiştirilmedi")
-VAR.sort(key=lambda v: -(v.get("puan") if v.get("puan") is not None else -1))
+if len(sic["gun"][bugun]) < 6: raise SystemExit("çoğu varlık için puan üretilemedi, dosyalar değiştirilmedi")
+yaz("sicil.json", sic); VAR.sort(key=lambda v: -(v.get("puan") if v.get("puan") is not None else -1))
 yaz("analiz.json", {"guncelleme": SIMDI.strftime("%Y-%m-%dT%H:%MZ"), "surum": 2, "agirlik": U.AGIRLIK, "esik": [U.SAT, U.AL], "sinama": SINAMA, "aylik": AYLIK, "varliklar": VAR}); yaz("puan_gecmis.json", SERI); yaz("puan.json", {"t": SIMDI.strftime("%Y-%m-%dT%H:%MZ"), "v": {v["ad"]: [v["puan"], v["bolge"]] for v in VAR if v.get("puan") is not None}})
 print(json.dumps(SINAMA, ensure_ascii=False)); print("AYLIK", AYLIK)
