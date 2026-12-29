@@ -2,6 +2,7 @@
 Yapay zekâya ulaşılamazsa haber puanı üretilmez; toplam puan teknik ve temelle hesaplanır."""
 import json, os, re, time, math, html, datetime, urllib.request, urllib.parse, urllib.error, email.utils
 import xml.etree.ElementTree as ET
+import veri as V
 from veri import getir, UA
 SIMDI = lambda: datetime.datetime.now(datetime.timezone.utc)
 ADRES, GUN = "https://yatirim-haber.xfranerxx.workers.dev/yorumla", 14
@@ -106,6 +107,21 @@ def yorumla(aciklama, L, model=None):
         except Exception as e: print("yorum hata", repr(e)[:150])
         time.sleep(5)
     return None
+ING = re.compile(r"\b(the|to|of|in|as|and|for|is|are|on|with|after|its|from|at|by|this|will|why|how|what|a|an|stock|stocks|shares|price|prices|gold|says|new|market)\b", re.I); TRH = re.compile(r"[ığşİĞŞ]|\b(ve|ile|bir|bu|hisse|hisseleri|altın|borsa|milyar|milyon|yeni|son)\b", re.I)
+def ingilizce(b): return len(ING.findall(b)) >= 1 and not TRH.search(b)
+def cevir(HB):
+    """Yabancı başlıkları Türkçeye çevirir (tr alanı). Çevrilenler önbellekte tutulur, aynı başlık ikinci kez sorulmaz."""
+    ob = V.oku("ceviri") or {}; H = [h for x in HB for h in x["haberler"] if ingilizce(h["baslik"])]; yeni = sorted({h["baslik"] for h in H} - set(ob))
+    for i in range(0, len(yeni), 20):
+        L = yeni[i:i + 20]
+        try:
+            r = json.loads(urllib.request.urlopen(urllib.request.Request(ADRES.replace("/yorumla", "/cevir"), method="POST", data=json.dumps({"basliklar": L}).encode(), headers={"User-Agent": "yatirim-analiz/1.0", "Content-Type": "application/json", "Authorization": "Bearer " + jeton()}), timeout=180).read())
+            ob.update({a: b for a, b in zip(L, r["c"]) if b and b.strip().lower() != a.strip().lower()}); print("çeviri", len(L), r["model"], flush=True)
+        except urllib.error.HTTPError as e: print("çeviri hata", e.code, e.read()[:300].decode("utf-8", "replace"))
+        except Exception as e: print("çeviri hata", repr(e)[:150])
+    for h in H:
+        if h["baslik"] in ob: h["tr"] = ob[h["baslik"]]
+    V.sakla("ceviri", dict(list(ob.items())[-3000:]))
 def puan(L):
     """0-100: önem ve tazelik ağırlıklı etki. Aynı olayı anlatan haberler bir kez sayılır; haber azsa 50'ye yaklaşır."""
     O = {}
@@ -120,7 +136,7 @@ def analiz(v, model=None):
     y = yorumla(v["aciklama"], L, model)
     if y:
         g = {x["no"]: x for x in y["haberler"]}
-        for i, h in enumerate(L, 1): h.update({k: g[i].get(k, "") for k in ("ilgili", "etki", "onem", "olay", "neden", "tr")} if i in g else {"ilgili": False, "etki": 0, "onem": 1, "olay": 0, "neden": "", "tr": ""})
+        for i, h in enumerate(L, 1): h.update({k: g[i][k] for k in ("ilgili", "etki", "onem", "olay", "neden")} if i in g else {"ilgili": False, "etki": 0, "onem": 1, "olay": 0, "neden": ""})
     out = {"puan": puan(L) if y else None, "ozet": y["ozet"] if y else "", "olumlu": y["olumlu"] if y else "", "risk": y["risk"] if y else "", "model": y["model"].split("/")[-1] if y else None,
-           "haberler": [{k: (h[k].strftime("%Y-%m-%dT%H:%MZ") if k == "t" else h[k]) for k in ("baslik", "link", "kaynak", "t", "ilgili", "etki", "onem", "neden", "tr") if k in h and (k != "tr" or h[k])} for h in L]}
+           "haberler": [{k: (h[k].strftime("%Y-%m-%dT%H:%MZ") if k == "t" else h[k]) for k in ("baslik", "link", "kaynak", "t", "ilgili", "etki", "onem", "neden", "tr") if k in h} for h in L]}
     return out

@@ -233,6 +233,9 @@ def aylik():
 try: df_fon = df.a; AYLIK = aylik()
 except Exception as e: import traceback; traceback.print_exc(); AYLIK = None
 
+try: H.cevir([v["haber_detay"] for v in VAR])
+except Exception as e: print("çeviri yapılamadı", repr(e)[:150])
+
 # ---------- sicil: her gün gerçekten verilen puan ----------
 sic = yukle("sicil.json", {"bas": str(SIMDI.date()), "gun": {}}); bugun = (SIMDI + datetime.timedelta(hours=3)).strftime("%Y-%m-%d")
 sic["gun"][bugun] = {v["ad"]: [v["puan"], v["teknik"], v["temel"], v["haber"], v["fiyat"]] for v in VAR if v.get("puan") is not None}; yaz("sicil.json", sic)
