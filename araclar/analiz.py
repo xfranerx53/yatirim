@@ -239,5 +239,5 @@ sic["gun"][bugun] = {v["ad"]: [v["puan"], v["teknik"], v["temel"], v["haber"], v
 
 if sum(1 for v in VAR if v.get("puan") is not None) < 6: raise SystemExit("çoğu varlık için puan üretilemedi, dosyalar değiştirilmedi")
 VAR.sort(key=lambda v: -(v.get("puan") if v.get("puan") is not None else -1))
-yaz("analiz.json", {"guncelleme": SIMDI.strftime("%Y-%m-%dT%H:%MZ"), "surum": 2, "agirlik": U.AGIRLIK, "esik": [U.SAT, U.AL], "sinama": SINAMA, "aylik": AYLIK, "varliklar": VAR}); yaz("puan_gecmis.json", SERI)
+yaz("analiz.json", {"guncelleme": SIMDI.strftime("%Y-%m-%dT%H:%MZ"), "surum": 2, "agirlik": U.AGIRLIK, "esik": [U.SAT, U.AL], "sinama": SINAMA, "aylik": AYLIK, "varliklar": VAR}); yaz("puan_gecmis.json", SERI); yaz("puan.json", {"t": SIMDI.strftime("%Y-%m-%dT%H:%MZ"), "v": {v["ad"]: [v["puan"], v["bolge"]] for v in VAR if v.get("puan") is not None}})
 print(json.dumps(SINAMA, ensure_ascii=False)); print("AYLIK", AYLIK)

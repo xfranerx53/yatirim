@@ -27,7 +27,7 @@ jobs:
         with: { path: onbellek, key: "veri-${{ github.run_id }}-${{ github.run_attempt }}" }
       - run: |
           git config user.name "skor-bot"; git config user.email "bot@users.noreply.github.com"
-          git add analiz.json puan_gecmis.json sicil.json gecmis.json
+          git add analiz.json puan_gecmis.json puan.json sicil.json gecmis.json
           git diff --cached --quiet && exit 0
           git commit -m "Analiz güncellendi [skip ci]"
           for i in 1 2 3 4 5; do git pull -q --rebase -X theirs && git push && exit 0; git rebase --abort 2>/dev/null || true; sleep 15; done; exit 1
