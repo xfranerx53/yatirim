@@ -5,10 +5,10 @@
   var FIYAT_URL = 'https://fiyat.xfranerxx.workers.dev/', BILDIRIM_URL = 'https://yatirim-bildirim.xfranerxx.workers.dev';
   var $ = function (i) { return document.getElementById(i); };
   var D = { sepetler: [], defter: [], ayar: {}, bildirim: {}, tanim: [], skor: null, gecmis: {}, fiyat: {}, kur: null, kurKaynak: '', canli: null,
-    sepetHazir: false, defterHazir: false, sayfa: 'ozet', acik: {}, duzen: null, hepsi: false, vade: 'gun', ileri: '20', puanAcik: null, haric: {}, mod: 'tek', guc: 1, aboneMi: null, bDurum: null };
+    sepetHazir: false, defterHazir: false, sayfa: 'ozet', acik: {}, duzen: null, hepsi: false, puanAcik: null, haric: {}, mod: 'tek', guc: 1, aboneMi: null, bDurum: null };
   var POZ = {};
-  try { var yt = JSON.parse(localStorage.getItem('tercih') || '{}'); ['mod', 'guc', 'haric', 'ileri'].forEach(function (k) { if (yt[k] != null) D[k] = yt[k]; }); } catch (e) {}
-  function tercih() { try { localStorage.setItem('tercih', JSON.stringify({ mod: D.mod, guc: D.guc, haric: D.haric, ileri: D.ileri })); } catch (e) {} }
+  try { var yt = JSON.parse(localStorage.getItem('tercih') || '{}'); ['mod', 'guc', 'haric'].forEach(function (k) { if (yt[k] != null) D[k] = yt[k]; }); } catch (e) {}
+  function tercih() { try { localStorage.setItem('tercih', JSON.stringify({ mod: D.mod, guc: D.guc, haric: D.haric })); } catch (e) {} }
 
   /* ---------- biçim ---------- */
   var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
@@ -123,15 +123,16 @@
   }
 
   /* ---------- çizgi grafik ---------- */
-  function grafik(el, T, S, b) {
+  function grafik(el, T, S, b, isaret) {
     var W = Math.max(300, Math.min(el.clientWidth || 360, 1048)), HH = W > 600 ? 260 : 210, sol = 8, sag = 8, ust = 12, alt = 24, n = T.length;
     var hep = [].concat.apply([], S.map(function (s) { return s.v; })).filter(function (x) { return x != null; }), mn = Math.min.apply(null, hep), mx = Math.max.apply(null, hep), pay = (mx - mn || mx * 0.1 || 1) * 0.08; mn -= pay; mx += pay;
     var ham = (mx - mn) / 4.5, us = Math.pow(10, Math.floor(Math.log10(ham))), adim = [1, 2, 2.5, 5, 10].map(function (k) { return k * us; }).find(function (k) { return k >= ham; });
     var x = function (i) { return sol + (W - sol - sag) * (n > 1 ? i / (n - 1) : 0); }, y = function (v) { return ust + (HH - ust - alt) * (1 - (v - mn) / (mx - mn)); };
     var g = ''; for (var v = Math.ceil(mn / adim) * adim; v <= mx; v += adim) g += '<path d="M' + sol + ' ' + y(v).toFixed(1) + 'H' + (W - sag) + '" stroke="var(--cizgi)"/><text x="' + sol + '" y="' + (y(v) - 4).toFixed(1) + '">' + sayi(v) + '</text>';
-    var et = W > 600 ? 6 : 3; for (var i = 0; i <= et; i++) { var j = Math.round(i * (n - 1) / et); g += '<text x="' + x(j).toFixed(1) + '" y="' + (HH - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === et ? 'end' : 'middle') + '">' + tarihY(T[j], false) + '</text>'; }
+    var et = W > 600 ? 6 : 3, uzun = H.gunNo(T[n - 1]) - H.gunNo(T[0]) > 400; for (var i = 0; i <= et; i++) { var j = Math.round(i * (n - 1) / et); g += '<text x="' + x(j).toFixed(1) + '" y="' + (HH - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === et ? 'end' : 'middle') + '">' + (uzun ? new Date(T[j] + 'T12:00').toLocaleDateString('tr-TR', { month: 'short', year: 'numeric' }) : tarihY(T[j], false)) + '</text>'; }
     S.forEach(function (s) { var d = '', kalk = true; s.v.forEach(function (v, i) { if (v == null) { kalk = true; return; } d += (kalk ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); kalk = false; }); g += '<path d="' + d + '" fill="none" stroke="' + s.renk + '" stroke-width="2" stroke-linejoin="round"' + (s.kesik ? ' stroke-dasharray="5 4"' : '') + '/>'; });
-    el.innerHTML = '<div class="lejant">' + S.map(function (s) { return '<span style="--r:' + s.renk + '">' + s.ad + '</span>'; }).join('') + '</div><div class="grafik"><svg viewBox="0 0 ' + W + ' ' + HH + '" role="img" aria-label="' + S.map(function (s) { return s.ad + ' ' + para(s.v[n - 1], b); }).join(', ') + '">' + g + '<path class="im" stroke="var(--yazi)" stroke-width="1" d=""/></svg><div class="ipucu" hidden></div></div>';
+    (isaret || []).forEach(function (m) { var X = x(m.i), Y = y(S[0].v[m.i]), u = m.tur === 'al'; g += '<path d="M' + X.toFixed(1) + ' ' + (u ? Y + 5 : Y - 5).toFixed(1) + 'l5 ' + (u ? 9 : -9) + 'h-10z" fill="var(--' + (u ? 'arti' : 'eksi') + ')" stroke="var(--zemin)" stroke-width="1.5"/>'; });
+    el.innerHTML = '<div class="lejant">' + S.map(function (s) { return '<span style="--r:' + s.renk + '">' + s.ad + '</span>'; }).join('') + (isaret && isaret.length ? '<span style="--r:var(--arti)">Al bölgesine giriş ▲</span><span style="--r:var(--eksi)">Sat bölgesine giriş ▼</span>' : '') + '</div><div class="grafik"><svg viewBox="0 0 ' + W + ' ' + HH + '" role="img" aria-label="' + S.map(function (s) { return s.ad + ' ' + para(s.v[n - 1], b); }).join(', ') + '">' + g + '<path class="im" stroke="var(--yazi)" stroke-width="1" d=""/></svg><div class="ipucu" hidden></div></div>';
     var k = el.querySelector('.grafik'), ip = k.querySelector('.ipucu'), im = k.querySelector('.im');
     k.onpointermove = k.onpointerdown = function (e) {
       var r = k.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) / r.width * W - sol) / (W - sol - sag) * (n - 1))));
@@ -242,6 +243,7 @@
   }
 
   /* ---------- Maaş günü ---------- */
+  function puanK(ad) { var v = puanV(ad); return v.puan == null ? '' : ' <small style="display:inline">puan ' + v.puan + '</small>'; }
   function cizMaas() {
     var tek = D.mod === 'tek'; $('mTekL').hidden = !tek; $('mTLL').hidden = $('mUSDL').hidden = tek;
     document.querySelectorAll('[data-mod]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.mod === D.mod); }); document.querySelectorAll('[data-guc]').forEach(function (x) { x.setAttribute('aria-pressed', +x.dataset.guc === D.guc); });
@@ -254,7 +256,7 @@
     R.forEach(function (x) {
       x.r.kalemler.forEach(function (k) {
         var s = sepetBul(k.ad), pl = s.platform || 'Diğer', q = plat[pl] || (plat[pl] = { TL: 0, USD: 0 }); q[k.para] += k.tutar;
-        satir += '<div class="alis"><input type="checkbox" checked data-haric="' + esc(k.ad) + '" aria-label="' + esc(kisa(k.ad)) + ' pay alsın"><div><b>' + esc(kisa(k.ad)) + '</b> <span class="eksi">' + yuzde(-k.dusus) + '</span><small>' + (x.butce > 0 ? (k.al > 0 ? 'Ort. maliyet ' + sayi(k.ort, 2) + ', alımdan sonra ' + sayi(k.yeniOrt, 2) : 'Payı bir adede yetmiyor') : 'Fiyat ' + fiyatY(k.fiyat, k.para) + ', maliyet ' + fiyatY(k.ort, k.para)) + '</small></div><div class="sag">' +
+        satir += '<div class="alis"><input type="checkbox" checked data-haric="' + esc(k.ad) + '" aria-label="' + esc(kisa(k.ad)) + ' pay alsın"><div><b>' + esc(kisa(k.ad)) + '</b> <span class="eksi">' + yuzde(-k.dusus) + '</span>' + puanK(k.ad) + '<small>' + (x.butce > 0 ? (k.al > 0 ? 'Ort. maliyet ' + sayi(k.ort, 2) + ', alımdan sonra ' + sayi(k.yeniOrt, 2) : 'Payı bir adede yetmiyor') : 'Fiyat ' + fiyatY(k.fiyat, k.para) + ', maliyet ' + fiyatY(k.ort, k.para)) + '</small></div><div class="sag">' +
           (x.butce > 0 ? '<span class="miktar">' + (k.tam ? k.al + ' adet' : para(k.tutar, k.para, 2)) + '</span><small>' + (k.tam ? para(k.tutar, 'TL', 0) : adetY(k.al) + ' adet' + (tek ? ', ' + para(k.tutarB, 'TL', 0) : '')) + '</small>' : '<span class="miktar">' + oran(k.oran, 0) + '</span><small>pay</small>') + '</div></div>';
       });
       if (x.r.artan >= 0.01 && x.butce > 0) artan += '<p class="not">Alıma yetmeyip artan: ' + para(x.r.artan, x.b, 2) + '</p>';
@@ -268,22 +270,87 @@
   }
 
   /* ---------- Analiz ---------- */
+  var BOLGE = { al: 'Al bölgesi', bekle: 'Bekle', sat: 'Sat bölgesi' };
+  var yz = function (x, d) { return x == null ? '<span class="soluk">yok</span>' : '<span class="tek ' + renk(x) + '">' + yuzde(x / 100, d) + '</span>'; };
+  var puanV = function (ad) { return D.skor && D.skor.varliklar.find(function (x) { return x.ad === ad; }) || {}; };
   function cizAnaliz() {
-    var S = D.skor; if (!S) { $('aListe').innerHTML = '<p class="not">Puanlar yüklenemedi.</p>'; return; }
-    document.querySelectorAll('[data-vade]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.vade === D.vade); }); document.querySelectorAll('[data-ileri]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.ileri === D.ileri); });
-    var g4 = D.vade === '4s', al = function (v) { return g4 ? v.puan4s : v.puan; }, L = S.varliklar.filter(function (v) { return al(v) != null; }).sort(function (a, b) { return al(b) - al(a); });
-    $('aListe').innerHTML = L.map(function (v) {
-      var a = D.puanAcik === v.ad, G = (g4 ? v.gostergeler4s : v.gostergeler) || [];
-      return '<button class="puan" data-puan="' + esc(v.ad) + '" aria-expanded="' + a + '"><span class="kalin">' + esc(kisa(v.ad)) + '</span><span class="iz"><i style="left:' + al(v) + '%"></i></span><span class="sag kalin">' + al(v) + '</span></button>' +
-        (a ? '<table style="margin-bottom:14px"><thead><tr><th>Gösterge</th><th>Değer</th><th>İşaret</th></tr></thead><tbody>' + G.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(String(r[1]).replace('.', ',')) + '</td><td class="' + (r[2] === 'AL' ? 'arti' : r[2] === 'SAT' ? 'eksi' : 'soluk') + '">' + ({ AL: 'Al', SAT: 'Sat' }[r[2]] || 'Nötr') + '</td></tr>'; }).join('') + '</tbody></table>' + (v.yil_konum != null && !g4 ? '<p class="not" style="margin-bottom:14px">Son bir yılın dibi ' + sayi(v.yil_dusuk, 2) + ', zirvesi ' + sayi(v.yil_yuksek, 2) + '. Fiyat bu aralığın ' + oran(v.yil_konum / 100, 0) + ' noktasında.</p>' : '') : '');
-    }).join('') + '<p class="not" style="margin-top:10px">Güncelleme ' + esc(new Date(S.guncelleme.replace(' UTC', 'Z').replace(' ', 'T')).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) + '</p>';
-    var hu = function (b, k) { var x = b && b[D.ileri] && b[D.ileri][k]; return x && x.n ? '<td class="' + renk(x.ort) + '">' + yuzde(x.ort / 100) + '</td>' : '<td class="soluk">yok</td>'; }, tb = S.toplu_backtest, ters = [];
-    var sr = S.varliklar.filter(function (v) { return v.backtest && v.backtest[D.ileri] && v.backtest[D.ileri].yuksek.n; }).map(function (v) { var b = v.backtest[D.ileri]; if (b.dusuk.n && b.dusuk.ort > b.yuksek.ort) ters.push(kisa(v.ad)); return '<tr><td>' + esc(kisa(v.ad)) + '</td>' + hu(v.backtest, 'yuksek') + hu(v.backtest, 'orta') + hu(v.backtest, 'dusuk') + '</tr>'; }).join('');
-    var t = tb[D.ileri], fark = t.yuksek.ort - t.dusuk.ort;
-    $('aTest').innerHTML = '<p style="max-width:62ch;margin-bottom:10px">Son üç yılda puan yüksekken alınanlar ' + D.ileri + ' gün sonra ortalama ' + yuzde(t.yuksek.ort / 100) + ', düşükken alınanlar ' + yuzde(t.dusuk.ort / 100) + ' getirdi. Aradaki fark ' + sayi(fark, 1) + ' puan.' + (ters.length ? ' Şu varlıklarda düşük puan daha iyi sonuç verdi: ' + esc(ters.join(', ')) + '.' : '') + '</p>' +
-      '<table><thead><tr><th>Ortalama getiri</th><th>Yüksek puan</th><th>Orta</th><th>Düşük</th></tr></thead><tbody><tr class="kalin"><td>Hepsi</td>' + hu(tb, 'yuksek') + hu(tb, 'orta') + hu(tb, 'dusuk') + '</tr>' + sr + '</tbody></table><p class="not" style="margin-top:10px">Yüksek 55 ve üstü, düşük 40 ve altı. Örnekler birbiriyle çakışan günlerden oluştuğu için farklar göründüğünden daha belirsizdir.</p>';
-    var hb = []; S.varliklar.forEach(function (v) { (v.haberler || []).forEach(function (n) { if (/^https?:\/\//.test(n.link || '')) hb.push([v.ad, n, +new Date(n.zaman) || 0]); }); }); hb.sort(function (a, b) { return b[2] - a[2]; }); hb = hb.filter(function (x) { return Date.now() - x[2] < 30 * 86400000; }).slice(0, 15);
-    $('aHaber').innerHTML = hb.map(function (x) { return '<a class="haber" target="_blank" rel="noopener noreferrer" href="' + esc(x[1].link) + '">' + esc(x[1].baslik) + '<small>' + esc(kisa(x[0])) + ', ' + esc(x[1].kaynak || 'kaynak belirtilmemiş') + (x[2] ? ', ' + new Date(x[2]).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : '') + '</small></a>'; }).join('') || '<p class="not">Son 30 günde haber yok.</p>';
+    var S = D.skor; if (!S || !S.esik) { $('aListe').innerHTML = '<p class="not">Analiz yüklenemedi. Bağlantını kontrol edip yenile.</p>'; return; }
+    if (!D.puanSeri && !D.puanIstek) { D.puanIstek = 1; al('puan_gecmis.json').then(function (x) { D.puanSeri = x; ciz(); }).catch(function () { D.puanIstek = 0; }); al('sicil.json').then(function (x) { D.sicil = x; ciz(); }).catch(function () {}); }
+    $('aListe').innerHTML = S.varliklar.map(function (v) {
+      if (v.puan == null) return '<div class="puan"><span class="kalin">' + esc(kisa(v.ad)) + '</span><span class="soluk">Bugün hesaplanamadı</span></div>';
+      var a = D.puanAcik === v.ad, k = function (ad, x) { return '<span>' + ad + ' <b>' + (x == null ? 'yok' : x) + '</b></span>'; };
+      return '<button class="puan" data-puan="' + esc(v.ad) + '" aria-expanded="' + a + '"><span class="kalin">' + esc(kisa(v.ad)) + '</span><span class="bolge ' + v.bolge + '">' + BOLGE[v.bolge] + '</span><span class="no">' + v.puan + '</span><span class="iz"><i style="left:' + v.puan + '%"></i></span><span class="uc">' + k('Teknik', v.teknik) + k(v.tip === 'kripto' || v.tip === 'fon' ? v.temel_ad : 'Temel', v.temel) + k('Haber', v.haber) + '</span></button>' + (a ? '<div class="ayrinti">' + puanIc(v) + '</div>' : '');
+    }).join('') + '<p class="not" style="margin-top:10px">Güncelleme ' + esc(new Date(S.guncelleme).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) + '. Sabah ve akşam yenilenir. Kural tabanlı bir hesaptır, yatırım tavsiyesi değildir.</p>';
+    var el = $('aGrafik'); if (el && D.puanAcik) puanGrafik(el, puanV(D.puanAcik)); cizTest(S); cizGuven(S);
+    var hb = []; S.varliklar.forEach(function (v) { (v.haber_detay && v.haber_detay.haberler || []).forEach(function (h) { if (h.ilgili && h.etki && h.onem >= 2) hb.push([v.ad, h]); }); });
+    var g = {}; hb = hb.filter(function (x) { if (g[x[1].link]) return false; g[x[1].link] = 1; return true; }).sort(function (a, b) { return a[1].t < b[1].t ? 1 : -1; }).slice(0, 14);
+    $('aHaber').innerHTML = hb.map(function (x) { return haberSatir(x[1], x[0]); }).join('') || '<p class="not">Önemli haber yok.</p>';
+  }
+  var ETKI = { '2': 'Çok olumlu', '1': 'Olumlu', '0': 'Etkisiz', '-1': 'Olumsuz', '-2': 'Çok olumsuz' };
+  function haberSatir(h, ad) {
+    if (!/^https?:\/\//.test(h.link || '')) return '';
+    return '<a class="haber" target="_blank" rel="noopener noreferrer" href="' + esc(h.link) + '"><span class="etki ' + renk(h.etki) + '">' + (h.ilgili === false ? 'İlgisiz' : ETKI[h.etki] || '') + '</span>' + esc(h.baslik) + '<small>' + (ad ? esc(kisa(ad)) + ', ' : '') + esc(h.kaynak || '') + ', ' + new Date(h.t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) + (h.neden && h.etki ? '. ' + esc(h.neden) : '') + '</small></a>';
+  }
+  var GRUP = { deger: 'Değer', karlilik: 'Kârlılık', buyume: 'Büyüme', saglamlik: 'Sağlamlık', zincir: 'Zincir verisi', makro: 'Dolar ve faiz', icerik: 'Fonun en büyük hisseleri' };
+  function siraY(q) { return q == null ? '' : '<span class="sirali" role="img" aria-label="100 üzerinden ' + q + '"><i style="width:' + q + '%"></i></span>'; }
+  function puanIc(v) {
+    var o = '', t = v.temel_detay, h = v.haber_detay || {}, ul = function (L, c) { return L && L.length ? '<ul class="' + c + '">' + L.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; }, b = v.para;
+    o += '<h3>Puanı ne belirliyor?</h3>' + ul(v.arti, 'iyi') + ul(v.eksi, 'kotu');
+    if (v.sirket_n) o += '<p class="not" style="margin-top:8px">Teknik ve temel puan, ' + (v.piyasa === 'BIST' ? "BIST'teki " : "ABD'deki ") + v.sirket_n + ' büyük şirketle kıyaslamadır: 80, şirketlerin %80\'inden iyi demektir. Bütün borsa düşerken de yüksek puan çıkabilir.</p>';
+    if (v.kisa) o += '<p class="not" style="margin-top:8px">Yalnızca ' + v.kisa + ' günlük fiyat geçmişi var. Teknik puan kaba, geçmiş testi yapılamıyor.</p>';
+    if (v.benzer) o += '<p class="not" style="margin-top:8px">Fonun fiyat geçmişi ' + tarihY(v.gercek_bas) + ' tarihinde başlıyor. Öncesi için fonu yakından izleyen ABD teknoloji ve çip endeksleri karışımı kullanıldı. Geçmişte hangi hisseleri tuttuğu bilinmediğinden geçmiş testinde yalnızca teknik puan var.</p>';
+    if (h.ozet) o += '<h3>Haberler ne diyor?</h3><p style="max-width:64ch">' + esc(h.ozet) + '</p>' + ul(h.olumlu ? [h.olumlu] : [], 'iyi') + ul(h.risk ? [h.risk] : [], 'kotu') + '<p class="not" style="margin-top:6px">Başlıkları yapay zekâ okuyup yorumladı, yanılabilir.</p>';
+    if (h.haberler && h.haberler.length) o += '<details style="margin-top:8px"><summary>Haberleri göster (' + h.haberler.length + ')</summary><div>' + h.haberler.map(function (x) { return haberSatir(x); }).join('') + '</div></details>';
+    if (t && t.tablo && t.tablo.length) {
+      var sirket = v.tip === 'BIST' || v.tip === 'ABD', son = '';
+      o += '<h3>' + (sirket ? 'Bilanço ve değerleme' : esc(v.temel_ad)) + '</h3>' + (sirket ? '<p class="not" style="margin-bottom:6px">' + tarihY(t.donem) + ' bilançosu' + (t.yayin ? ', açıklanma ' + tarihY(t.yayin) : '') + '. Son 12 ayda satış ' + esc(t.satis) + ', net ' + (t.net.indexOf('-') === 0 ? 'zarar ' + esc(t.net.slice(1)) : 'kâr ' + esc(t.net)) + (t.pd ? ', piyasa değeri ' + esc(t.pd) : '') + '.' + (t.tahmini ? ' Son 12 ay tahminidir, eldeki dönem yıla oranlandı.' : '') + '</p>' : '') +
+        '<table><thead><tr><th>Ölçüt</th><th>' + (v.tip === 'fon' ? 'Ağırlık' : 'Değer') + '</th>' + (sirket || v.ad === 'BTC' ? '<th>Ortanca</th>' : '') + '<th>Puan</th></tr></thead><tbody>' + t.tablo.map(function (x) {
+          var g = sirket && x[0] !== son ? '<tr class="grup"><td colspan="3">' + GRUP[x[0]] + '</td><td>' + (t.sutun && t.sutun[x[0]] != null ? t.sutun[x[0]] : '') + '</td></tr>' : ''; son = x[0];
+          return g + '<tr><td>' + esc(x[1]) + '</td><td>' + esc(x[2]) + '</td>' + (sirket || v.ad === 'BTC' ? '<td class="soluk">' + esc(x[3]) + '</td>' : '') + '<td>' + siraY(x[4]) + '</td></tr>'; }).join('') + '</tbody></table>';
+      if (v.tip === 'fon' && t.kapsam) o += '<p class="not" style="margin-top:6px">Kaynak yalnızca en büyük 5 hisseyi gösteriyor, bunlar fonun %' + t.kapsam + '\'i.</p>';
+      if (t.seri && t.seri.length > 1) { var sr = t.seri.slice(-5).reverse(); o += '<table style="margin-top:12px"><thead><tr><th>Son 12 ay, milyon $</th><th>Satış</th><th>Net kâr</th></tr></thead><tbody>' + sr.map(function (x) { var p = x[0].split('-'); return '<tr><td>' + ['', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'][+p[1]] + ' ' + p[0] + '</td><td>' + sayi(x[1]) + '</td><td class="' + (x[2] < 0 ? 'eksi' : '') + '">' + sayi(x[2]) + '</td></tr>'; }).join('') + '</tbody></table>'; }
+    }
+    o += '<h3>Teknik görünüm</h3>' + (v.yon && v.yon.length ? '<table><thead><tr><th>Yön ölçütü (puana girer)</th><th>Değer</th><th>Puan</th></tr></thead><tbody>' + v.yon.map(function (x) { var y = x[0].indexOf('zirve') >= 0 ? x[1] - 1 : x[1]; return '<tr><td>' + esc(x[0]) + '</td><td class="' + renk(y) + '">' + yuzde(y) + '</td><td>' + siraY(x[2]) + '</td></tr>'; }).join('') + '</tbody></table>' : '') +
+      (v.destek ? '<p class="not" style="margin-top:8px">Son 3 ayın dibi ' + fiyatY(v.destek, b) + ', tepesi ' + fiyatY(v.direnc, b) + '. Yıllık oynaklık %' + v.oynaklik + '.</p>' : '') +
+      '<details style="margin-top:8px"><summary>Klasik göstergeler (puana girmez)</summary><div><table><tbody>' + v.klasik.map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td>' + (typeof x[1] === 'number' ? sayi(x[1], Math.abs(x[1]) < 10 && x[1] % 1 ? 2 : 0) : esc(x[1])) + '</td><td class="' + (x[2] === 'AL' ? 'arti' : x[2] === 'SAT' ? 'eksi' : 'soluk') + '">' + ({ AL: 'Al', SAT: 'Sat' }[x[2]] || 'Nötr') + '</td></tr>'; }).join('') + '</tbody></table><p class="not" style="margin-top:8px">150 şirkette 2014\'ten beri yapılan denemede bu göstergeler sonraki getiriyi anlamlı biçimde öngörmedi. Bilgi için duruyorlar.</p></div></details>';
+    o += testIc(v); return o;
+  }
+  function testIc(v) {
+    var t = v.test, b = v.para, o = ''; if (!t) return o; var A = t.al, H_ = t.hep, s = t.sim, dl = function (x, y) { return y != null && b === 'TL' ? ' <span class="soluk">(dolar bazında ' + yuzde(y / 100, 0) + ')</span>' : ''; };
+    o += '<h3>Bu puanlarda alsaydın</h3><p class="sonuc">' + (A.ort == null ? tarihY(t.bas) + ' tarihinden beri puan al bölgesine hiç girmedi.' : 'Puan al bölgesindeyken alanlar bugün ortalama <b>' + yz(A.ort, 0) + '</b>' + dl(A.ort, A.ort_usd) + ', herhangi bir günde alanlar <b>' + yz(H_.ort, 0) + '</b>' + dl(H_.ort, H_.ort_usd) + ' durumda.') + '</p>' +
+      '<div id="aGrafik" style="margin-top:12px"></div><table style="margin-top:10px"><thead><tr><th>' + tarihY(t.bas) + ' tarihinden bugüne</th><th>Sonuç</th><th>En büyük düşüş</th></tr></thead><tbody><tr><td>Puana göre al, puana göre sat</td><td>' + yz(s.getiri, 0) + '</td><td>−%' + Math.abs(s.dusus) + '</td></tr><tr><td>Al ve hiç satma</td><td>' + yz(s.altut, 0) + '</td><td>−%' + Math.abs(s.altut_dusus) + '</td></tr></tbody></table>' +
+      (s.islem.length ? '<details style="margin-top:8px"><summary>Puanın yaptığı işlemler (' + s.islem_n + ')</summary><div><table><thead><tr><th>Alış</th><th>Satış</th><th>Sonuç</th></tr></thead><tbody>' + s.islem.map(function (x) { return '<tr><td>' + tarihY(x[0]) + '</td><td>' + (x[1] ? tarihY(x[1]) : 'elde') + '</td><td>' + yz(x[2], 0) + '</td></tr>'; }).join('') + '</tbody></table></div></details>' : '') + alimlarin(v);
+    return o;
+  }
+  function alimlarin(v) {                     // kendi alımların: o günkü puan ve bugünkü sonuç
+    var S = D.puanSeri && D.puanSeri[v.ad], f = fiyat(v.ad); if (!S || !f) return ''; var G = {};
+    D.defter.forEach(function (e) { if (e.a === v.ad && e.k === 'al' && Number(e.adet) > 0 && Number(e.tutar) > 0) { var g = G[e.t] || (G[e.t] = [0, 0]); g[0] += Number(e.adet); g[1] += Number(e.tutar); } });
+    var L = Object.keys(G).sort().reverse().map(function (t) { var i = -1; for (var k = S.t.length - 1; k >= 0; k--) if (S.t[k] <= t) { i = k; break; } return i < 0 || H.gunNo(t) - H.gunNo(S.t[i]) > 7 ? null : [t, S.p[i], (f / (G[t][1] / G[t][0]) - 1) * 100]; }).filter(Boolean).slice(0, 10); if (!L.length) return '';
+    return '<h3>Senin alımların o gün kaç puandı?</h3><table><thead><tr><th>Alım</th><th>O günkü puan</th><th>Bugün</th></tr></thead><tbody>' + L.map(function (x) { var z = x[1] >= 60 ? 'al' : x[1] <= 40 ? 'sat' : 'bekle'; return '<tr><td>' + tarihY(x[0]) + '</td><td>' + x[1] + ' <span class="bolge ' + z + '">' + BOLGE[z] + '</span></td><td>' + yz(x[2], 0) + '</td></tr>'; }).join('') + '</tbody></table><p class="not" style="margin-top:6px">Geçmiş puanlarda haber payı yok, yalnızca teknik ve temel var.</p>';
+  }
+  function puanGrafik(el, v) {
+    var g = D.gecmis[v.ad], S = D.puanSeri && D.puanSeri[v.ad]; if (!g || !S || S.t.length < 30) return; var T = [], F = [], m = [], son = null, ad = Math.max(1, Math.floor(S.t.length / 260));
+    S.t.forEach(function (t, i) { var z = S.p[i] >= 60 ? 'al' : S.p[i] <= 40 ? 'sat' : null, d = z && z !== son; if (z) son = z; if (i % ad && !d && i < S.t.length - 1) return; var f = H.fiyatGun(g, t); if (f == null) return; T.push(t); F.push(f); if (d) m.push({ i: T.length - 1, tur: z }); });
+    if (T.length > 10) grafik(el, T, [{ ad: 'Fiyat', renk: 'var(--s1)', v: F }], v.para, m);
+  }
+  function cizTest(S) {
+    var L = S.varliklar.filter(function (v) { return v.test; }); if (!L.length) { $('aTest').innerHTML = '<p class="not">Geçmiş testi yüklenemedi.</p>'; return; }
+    var u = function (v, x, k) { var o = v.test[x]; return v.para === 'TL' ? o[k + '_usd'] : o[k]; }, ort = function (f) { var q = L.map(f).filter(function (x) { return x != null; }); return q.length ? q.reduce(function (a, b) { return a + b; }, 0) / q.length : null; };
+    var a = ort(function (v) { return u(v, 'sim', 'getiri'); }), t = ort(function (v) { return u(v, 'sim', 'altut'); }), iyi = L.filter(function (v) { return v.test.sim.getiri > v.test.sim.altut + 1; }).length;
+    $('aTest').innerHTML = '<p class="sonuc">Son 3 yılda her varlığı puanı al bölgesine girince alıp sat bölgesine inince satsaydın, bugün dolar bazında ortalama <b>' + yz(a, 0) + '</b> olurdu. Alıp hiç satmasaydın <b>' + yz(t, 0) + '</b>.</p>' +
+      '<table style="margin-top:12px"><thead><tr><th>Dolar bazında</th><th>Puanla al-sat</th><th>Al ve tut</th><th>Al bölgesinde alımlar</th></tr></thead><tbody>' + L.map(function (v) { return '<tr><td>' + esc(kisa(v.ad)) + (v.benzer ? ' <span class="soluk">*</span>' : '') + '</td><td>' + yz(u(v, 'sim', 'getiri'), 0) + '</td><td>' + yz(u(v, 'sim', 'altut'), 0) + '</td><td>' + yz(u(v, 'al', 'ort'), 0) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<p class="not" style="margin-top:10px">Puan ' + L.length + ' varlığın ' + iyi + ' tanesinde al ve tuttan iyi sonuç verdi. Son sütun, al bölgesindeki her gün eşit tutar alınsaydı bugünkü ortalama sonuç. Bilançolar yalnızca açıklandıkları günden sonra kullanıldı, her işlemde binde 2 masraf düşüldü, haber payı yok.' + (L.some(function (v) { return v.benzer; }) ? ' * Fonun kısa geçmişi benzer endekslerle tamamlandı.' : '') + '</p>';
+  }
+  function cizGuven(S) {
+    var B = S.sinama.BIST, A = S.sinama.ABD, y = S.aylik, o = '', f = function (x) { return x ? '<span class="' + renk(x.fark) + '">' + (x.fark > 0 ? '+' : x.fark < 0 ? '−' : '') + sayi(Math.abs(x.fark), 1) + ' puan</span>' : 'yok'; };
+    o += '<p style="max-width:64ch;margin-bottom:10px">Puan yalnızca senin varlıklarında değil, ' + (B.sirket + A.sirket) + ' şirkette 2021\'den beri ay ay denendi. Tablo, sonraki 3 ayda piyasa ortalamasına göre farkı gösterir.</p><table><thead><tr><th>Puan bölgesi</th><th>BIST</th><th>ABD</th></tr></thead><tbody>' + ['al', 'bekle', 'sat'].map(function (k) { return '<tr><td>' + BOLGE[k] + '</td><td>' + f(B[k]) + '</td><td>' + f(A[k]) + '</td></tr>'; }).join('') + '</tbody></table>';
+    o += '<p style="max-width:64ch;margin-top:12px">' + (B.al.fark > 1 && B.sat.fark < -1 ? 'BIST\'te işe yarıyor, en çok da zayıf hisseyi ayıklamada.' : 'BIST\'te belirgin üstünlüğü yok.') + ' ' + (Math.abs(A.al.fark - A.sat.fark) < 2 ? 'ABD hisselerinde puanın belirgin bir üstünlüğü çıkmadı, orada daha az güven.' : A.al.fark > A.sat.fark ? 'ABD hisselerinde de yönü doğru.' : 'ABD hisselerinde ters sonuç verdi, orada güvenme.') + ' Altın, Bitcoin ve fon tek varlık olduğu için denemeleri zayıf kanıttır. Deneme bugünün büyük şirketleriyle yapıldığından sonuçlar olduğundan biraz iyi görünebilir.</p>';
+    if (y) { var K = [['kural', 'Senin kuralın: çok düşene çok'], ['puan', 'Yalnızca al bölgesindekilere'], ['karma', 'Senin kuralın, sat bölgesindekiler hariç'], ['esit', 'Hepsine eşit']].sort(function (p, q) { return y[q[0]] - y[p[0]]; }); o += '<h3 style="font-size:15px;margin:20px 0 6px">Aylık alımı hangi kurala göre yapmalı?</h3><table><thead><tr><th>' + y.ay + ' ay boyunca eşit dolar yatırsaydın</th><th>Bugün</th></tr></thead><tbody>' + K.map(function (k) { return '<tr><td>' + k[1] + '</td><td>' + yz(y[k[0]]) + '</td></tr>'; }).join('') + '</tbody></table><p class="not" style="margin-top:8px">' + tarihY(y.bas) + ' tarihinden beri, bugünkü ' + y.varlik + ' varlığınla, dolar bazında. ' + (K[0][0] !== 'kural' && y[K[0][0]] - y.kural < 5 ? 'Kendi kuralınla en iyisi arasındaki fark küçük, değiştirmek için yeterli kanıt değil.' : K[0][0] === 'kural' ? 'En iyi sonucu kendi kuralın verdi, puan için değiştirmene gerek görünmüyor.' : 'Tek bir dönem, tek başına kural değiştirmek için yeterli değil.') + '</p>'; }
+    var c = D.sicil; if (c) {
+      var n = 0, tp = 0, m = 0, tq = 0, gun = Object.keys(c.gun).sort(), ilk = gun[0]; gun.slice(0, -1).forEach(function (t) { Object.keys(c.gun[t]).forEach(function (ad) { var x = c.gun[t][ad], f = fiyat(ad); if (!f || !x[4]) return; var q = (f / x[4] - 1) * 100; m++; tq += q; if (x[0] >= 60) { n++; tp += q; } }); });
+      o += '<h3 style="font-size:15px;margin:20px 0 6px">Canlı sicil</h3><p style="max-width:64ch">' + tarihY(ilk) + ' tarihinden beri verilen her puan, haber payıyla birlikte değiştirilmeden saklanıyor. ' + (gun.length < 10 ? 'Şu an ' + gun.length + ' günlük kayıt var, sonuç birkaç hafta sonra anlam kazanır.' : 'Al bölgesindeyken alanlar bugün ortalama ' + (n ? yz(tp / n) : 'yok') + ', herhangi bir günde alanlar ' + yz(tq / m) + '.') + '</p>';
+    }
+    $('aGuven').innerHTML = o;
   }
 
   /* ---------- Ayarlar ---------- */
@@ -332,6 +399,7 @@
     var cal = D.bDurum && D.bDurum.calan || {};
     el.innerHTML = ust + '<label class="onay" style="margin-top:14px"><input type="checkbox" data-bk="maasAcik"' + (b.maasAcik ? ' checked' : '') + '> <span>Maaş gününü hatırlat</span></label>' + (b.maasAcik ? '<label style="max-width:200px;margin-bottom:8px">Ayın kaçı?<input data-bk="maasGunu" inputmode="numeric" value="' + esc(b.maasGunu || '') + '" placeholder="1 ile 31 arası"></label>' : '') +
       '<label class="onay"><input type="checkbox" data-bk="hedefAcik"' + (b.hedefAcik ? ' checked' : '') + '> <span>Bir sepet hedef satışa ulaşınca haber ver</span></label>' +
+      '<label class="onay"><input type="checkbox" data-bk="puanAcik"' + (b.puanAcik ? ' checked' : '') + '> <span>Al-sat puanı bölge değiştirince haber ver</span></label>' +
       '<label class="onay"><input type="checkbox" data-bk="oynakAcik"' + (b.oynakAcik ? ' checked' : '') + '> <span>Bir varlık bir seansta sert oynayınca haber ver</span></label>' + (b.oynakAcik ? '<label style="max-width:200px;margin-bottom:8px">En az yüzde kaç?<input data-bk="oynak" inputmode="decimal" value="' + esc(String(b.oynak || 7).replace('.', ',')) + '"></label>' : '') +
       '<h3 style="font-size:15px;margin:18px 0 6px">Fiyat alarmları</h3>' + (A.map(function (a) { var t = cal[a.id]; return '<div class="islem" style="cursor:default"><span>' + esc(kisa(a.ad)) + ' ' + fiyatY(+a.f, paraB(a.ad)) + (a.y === 'ust' ? ' ve üstü' : ' ve altı') + '</span><button class="metin eksi" data-asil="' + esc(a.id) + '">Sil</button><small>' + (t ? 'Haber verildi: ' + new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Bekliyor, şu an ' + fiyatY(fiyat(a.ad) || 0, paraB(a.ad))) + '</small></div>'; }).join('') || '<p class="not">Henüz alarm yok.</p>') +
       '<form id="alarmForm" class="izgara" style="margin-top:12px"><label class="tam">Varlık<select id="aAd">' + D.tanim.map(function (v) { return '<option value="' + esc(v.ad) + '">' + esc(kisa(v.ad)) + '</option>'; }).join('') + '</select></label><label>Koşul<select id="aYon"><option value="alt">Altına inerse</option><option value="ust">Üstüne çıkarsa</option></select></label><label>Fiyat<input id="aFiyat" inputmode="decimal" autocomplete="off"></label><div class="tam"><button class="dugme">Alarm ekle</button></div></form>';
@@ -352,7 +420,7 @@
   var sz; function senkron(hemen) {           // sunucunun alarm için ihtiyaç duyduğu özet: adet, ortalama maliyet, hedef
     clearTimeout(sz); if (!hazir() || !D.aboneMi) return Promise.resolve();
     if (!hemen) { sz = setTimeout(function () { senkron(true).catch(function () {}); }, 4000); return Promise.resolve(); }
-    var b = D.bildirim, v = { alarmlar: H.liste(b.alarmlar).map(function (a) { return { id: a.id, ad: a.ad, y: a.y, f: +a.f }; }), maasGunu: b.maasAcik ? +b.maasGunu || 0 : 0, hedefAcik: !!b.hedefAcik, oynak: b.oynakAcik ? oku(b.oynak || 7) : 0,
+    var b = D.bildirim, v = { alarmlar: H.liste(b.alarmlar).map(function (a) { return { id: a.id, ad: a.ad, y: a.y, f: +a.f }; }), maasGunu: b.maasAcik ? +b.maasGunu || 0 : 0, hedefAcik: !!b.hedefAcik, puanAcik: !!b.puanAcik, oynak: b.oynakAcik ? oku(b.oynak || 7) : 0,
       varliklar: Object.keys(POZ).filter(function (a) { return a !== NAKIT && POZ[a].adet > 0; }).map(function (a) { var t = tanim(a); return { ad: a, kisa: kisa(a), sem: t.yahoo || null, kod: t.kod || null, para: paraB(a), ort: +(POZ[a].mal / POZ[a].adet).toFixed(4), adet: POZ[a].adet }; }),
       sepetler: sepetler().filter(function (s) { return s.oto !== NAKIT; }).map(function (s) { var o = H.sepetOzet(s, POZ, fiyat, bugun()); return { ad: sepetAd(s), varliklar: o.kalemler, hedef: +o.hedef.toFixed(2) }; }).filter(function (s) { return s.hedef > 0; }) };
     D.tanim.forEach(function (t) { if (!v.varliklar.some(function (x) { return x.ad === t.ad; })) v.varliklar.push({ ad: t.ad, kisa: kisa(t.ad), sem: t.yahoo || null, kod: t.kod || null, para: t.para, ort: 0, adet: 0 }); });
@@ -401,7 +469,7 @@
   }
   var al = function (f) { return fetch(f + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
   al('semboller.json').then(function (j) { D.tanim = j.liste.map(function (x) { return { ad: x.ad, yahoo: x.yahoo, tip: x.tip, para: x.para }; }).concat((j.fonlar || []).map(function (x) { return { ad: x.ad, kod: x.kod, tip: 'fon', para: x.para }; })); fiyatCek(); degisti(); }).catch(function () { mesaj('Varlık listesi yüklenemedi. Sayfayı yenile.'); });
-  al('skor.json').then(function (j) { D.skor = j; durumYaz(); ciz(); }).catch(function () {});
+  al('analiz.json').then(function (j) { D.skor = j; durumYaz(); ciz(); }).catch(function () {});
   al('gecmis.json').then(function (j) { D.gecmis = j; ciz(); }).catch(function () {});
   setInterval(function () { if (!document.hidden) fiyatCek(); }, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) fiyatCek(); });
@@ -436,7 +504,7 @@
     var b = e.target.closest('button'); if (!b) return; var d = b.dataset;
     if (d.sayfa) git(d.sayfa); else if (d.sepet) { D.acik[d.sepet] = !D.acik[d.sepet]; cizVarlik(); } else if (d.islem) { D.duzen = D.duzen === d.islem ? null : d.islem; cizIslem(); }
     else if (d.grup) { D.acik[d.grup] = !D.acik[d.grup]; cizIslem(); } else if (d.sil) islemSil(d.sil); else if (d.fiyat) fiyatDuzelt(d.fiyat, $('dFiyat').value); else if ('hepsi' in d) { D.hepsi = !D.hepsi; cizIslem(); }
-    else if (d.mod) { D.mod = d.mod; tercih(); cizMaas(); } else if (d.guc) { D.guc = +d.guc; tercih(); cizMaas(); } else if (d.vade) { D.vade = d.vade; cizAnaliz(); } else if (d.ileri) { D.ileri = d.ileri; tercih(); cizAnaliz(); }
+    else if (d.mod) { D.mod = d.mod; tercih(); cizMaas(); } else if (d.guc) { D.guc = +d.guc; tercih(); cizMaas(); }
     else if (d.puan) { D.puanAcik = D.puanAcik === d.puan ? null : d.puan; cizAnaliz(); } else if (d.asil) bKaydet({ alarmlar: H.liste(D.bildirim.alarmlar).filter(function (a) { return a.id !== d.asil; }) });
     else if (d.b === 'ac') bildirimAc(); else if (d.b === 'kapat') bildirimKapat(); else if (d.b === 'dene') sunucu('/deneme').then(function () { mesaj('Deneme bildirimi gönderildi.'); }).catch(function (x) { mesaj('Gönderilemedi: ' + x.message); });
   });
