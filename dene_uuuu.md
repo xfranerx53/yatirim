@@ -1,80 +1,18 @@
-# UUUU ham kayıt
-NetIncomeLoss 2025-01-01 2025-06-30 -48.11 10-Q 2025-08-06
-NetIncomeLoss 2025-01-01 2025-06-30 -48.11 10-Q 2026-08-05
-NetIncomeLoss 2025-04-01 2025-06-30 -21.81 10-Q 2025-08-06
-NetIncomeLoss 2025-04-01 2025-06-30 -21.81 10-Q 2026-08-05
-NetIncomeLoss 2025-01-01 2025-09-30 -64.84 10-Q 2025-11-03
-NetIncomeLoss 2025-01-01 2025-09-30 -64.84 10-Q 2026-11-04
-NetIncomeLoss 2025-07-01 2025-09-30 -16.74 10-Q 2025-11-03
-NetIncomeLoss 2025-07-01 2025-09-30 -16.74 10-Q 2026-11-04
-NetIncomeLoss 2025-01-01 2025-12-31 -85.63 10-K 2026-02-26
-NetIncomeLoss 2025-01-01 2025-12-31 -0.09 DEF 14A 2026-04-17
-NetIncomeLoss 2026-01-01 2026-03-31 -10.84 10-Q 2026-05-06
-NetIncomeLoss 2026-01-01 2026-06-30 -44.22 10-Q 2026-08-05
-NetIncomeLoss 2026-04-01 2026-06-30 -33.38 10-Q 2026-08-05
-NetIncomeLoss 2026-01-01 2026-09-30 -96.43 10-Q 2026-11-04
-NetIncomeLoss 2026-07-01 2026-09-30 -52.21 10-Q 2026-11-04
-ProfitLoss 2025-01-01 2025-06-30 -48.16 10-Q 2025-08-06
-ProfitLoss 2025-01-01 2025-06-30 -48.16 10-Q 2026-08-05
-ProfitLoss 2025-04-01 2025-06-30 -21.84 10-Q 2025-08-06
-ProfitLoss 2025-04-01 2025-06-30 -21.84 10-Q 2025-11-03
-ProfitLoss 2025-04-01 2025-06-30 -21.84 10-Q 2026-08-05
-ProfitLoss 2025-04-01 2025-06-30 -21.84 10-Q 2026-11-04
-ProfitLoss 2025-01-01 2025-09-30 -65.17 10-Q 2025-11-03
-ProfitLoss 2025-01-01 2025-09-30 -65.17 10-Q 2026-11-04
-ProfitLoss 2025-07-01 2025-09-30 -17.00 10-Q 2025-11-03
-ProfitLoss 2025-07-01 2025-09-30 -17.00 10-Q 2026-11-04
-ProfitLoss 2025-01-01 2025-12-31 -86.11 10-K 2026-02-26
-ProfitLoss 2026-01-01 2026-03-31 -10.96 10-Q 2026-05-06
-ProfitLoss 2026-01-01 2026-03-31 -10.96 10-Q 2026-08-05
-ProfitLoss 2026-01-01 2026-03-31 -10.96 10-Q 2026-11-04
-ProfitLoss 2026-01-01 2026-06-30 -44.56 10-Q 2026-08-05
-ProfitLoss 2026-04-01 2026-06-30 -33.60 10-Q 2026-08-05
-ProfitLoss 2026-04-01 2026-06-30 -33.60 10-Q 2026-11-04
-ProfitLoss 2026-01-01 2026-09-30 -96.93 10-Q 2026-11-04
-ProfitLoss 2026-07-01 2026-09-30 -52.37 10-Q 2026-11-04
-Revenues 2025-01-01 2025-06-30 21.11 10-Q 2025-08-06
-Revenues 2025-01-01 2025-06-30 21.11 10-Q 2026-08-05
-Revenues 2025-04-01 2025-06-30 4.21 10-Q 2025-08-06
-Revenues 2025-04-01 2025-06-30 4.21 10-Q 2026-08-05
-Revenues 2025-01-01 2025-09-30 38.82 10-Q 2025-11-03
-Revenues 2025-01-01 2025-09-30 38.82 10-Q 2026-11-04
-Revenues 2025-07-01 2025-09-30 17.71 10-Q 2025-11-03
-Revenues 2025-07-01 2025-09-30 17.71 10-Q 2026-11-04
-Revenues 2025-01-01 2025-12-31 65.92 10-K 2026-02-26
-Revenues 2026-01-01 2026-03-31 35.84 10-Q 2026-05-06
-Revenues 2026-01-01 2026-06-30 60.95 10-Q 2026-08-05
-Revenues 2026-04-01 2026-06-30 25.11 10-Q 2026-08-05
-Revenues 2026-01-01 2026-09-30 90.13 10-Q 2026-11-04
-Revenues 2026-07-01 2026-09-30 29.18 10-Q 2026-11-04
-RevenueFromContractWit 2025-01-01 2025-06-30 21.11 10-Q 2025-08-06
-RevenueFromContractWit 2025-01-01 2025-06-30 21.11 10-Q 2026-08-05
-RevenueFromContractWit 2025-04-01 2025-06-30 4.21 10-Q 2025-08-06
-RevenueFromContractWit 2025-04-01 2025-06-30 4.21 10-Q 2026-08-05
-RevenueFromContractWit 2025-01-01 2025-09-30 38.82 10-Q 2025-11-03
-RevenueFromContractWit 2025-01-01 2025-09-30 38.82 10-Q 2026-11-04
-RevenueFromContractWit 2025-07-01 2025-09-30 17.71 10-Q 2025-11-03
-RevenueFromContractWit 2025-07-01 2025-09-30 17.71 10-Q 2026-11-04
-RevenueFromContractWit 2025-01-01 2025-12-31 65.92 10-K 2026-02-26
-RevenueFromContractWit 2026-01-01 2026-03-31 35.84 10-Q 2026-05-06
-RevenueFromContractWit 2026-01-01 2026-06-30 60.95 10-Q 2026-08-05
-RevenueFromContractWit 2026-04-01 2026-06-30 25.11 10-Q 2026-08-05
-RevenueFromContractWit 2026-01-01 2026-09-30 90.13 10-Q 2026-11-04
-RevenueFromContractWit 2026-07-01 2026-09-30 29.18 10-Q 2026-11-04
-OperatingIncomeLoss 2025-01-01 2025-06-30 -52.37 10-Q 2025-08-06
-OperatingIncomeLoss 2025-01-01 2025-06-30 -52.37 10-Q 2026-08-05
-OperatingIncomeLoss 2025-04-01 2025-06-30 -26.18 10-Q 2025-08-06
-OperatingIncomeLoss 2025-04-01 2025-06-30 -26.18 10-Q 2026-08-05
-OperatingIncomeLoss 2025-01-01 2025-09-30 -79.03 10-Q 2025-11-03
-OperatingIncomeLoss 2025-01-01 2025-09-30 -79.03 10-Q 2026-11-04
-OperatingIncomeLoss 2025-07-01 2025-09-30 -26.67 10-Q 2025-11-03
-OperatingIncomeLoss 2025-07-01 2025-09-30 -26.67 10-Q 2026-11-04
-OperatingIncomeLoss 2025-01-01 2025-12-31 -101.16 10-K 2026-02-26
-OperatingIncomeLoss 2026-01-01 2026-03-31 -16.93 10-Q 2026-05-06
-OperatingIncomeLoss 2026-01-01 2026-06-30 -47.50 10-Q 2026-08-05
-OperatingIncomeLoss 2026-04-01 2026-06-30 -30.57 10-Q 2026-08-05
-OperatingIncomeLoss 2026-01-01 2026-09-30 -72.82 10-Q 2026-11-04
-OperatingIncomeLoss 2026-07-01 2026-09-30 -25.31 10-Q 2026-11-04
-TTM 2026-03-31 {"net": -70.18, "yayin": "2026-05-06", "satis": 84.86, "maliyet": 55.52, "faaliyet": -91.89, "isletme": -62.33, "hisse": 241.55, "hisse_t": "2026-05-06", "varlik": 1458.66, "ozkaynak": 723.27, "nakit": 108.45, "uvborc": 676.69, "donen": 992.72, "kvyuk": 36.09, "brut": 29.34, "fcf": -62.33}
-TTM 2026-06-30 {"net": -81.75, "yayin": "2026-08-05", "satis": 105.76, "maliyet": 62.55, "faaliyet": -96.29, "isletme": -62.46, "hisse": 249.32, "hisse_t": "2026-08-05", "varlik": 1533.2, "ozkaynak": 792.57, "nakit": 58.42, "uvborc": 677.68, "donen": 1033.04, "kvyuk": 37.03, "brut": 43.2, "fcf": -62.46}
-TTM 2026-09-30 {"net": -117.22, "yayin": "2026-11-04", "satis": 117.23, "maliyet": 61.08, "faaliyet": -94.94, "isletme": -54.67, "hisse": 255.62, "hisse_t": "2026-11-04", "varlik": 1724.73, "ozkaynak": 962.06, "nakit": 76.42, "uvborc": 678.69, "kvborc": 2.21, "donen": 980.09, "kvyuk": 47.83, "brut": 56.15, "fcf": -54.67}
+# Menkul kıymet etiketleri
+NVDA 2026-10-25 {'DebtSecuritiesCurrent': 24423}
+GOOGL 2026-09-30 {'MarketableSecuritiesCurrent': 208764}
+INTU 2026-10-31 {'DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent': 1279}
+IBM 2026-09-30 {'DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent': 1825}
+KO 2026-10-02 {'MarketableSecurities': 2910}
+NKE 2026-08-31 {'DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent': 1465}
+DIS 2026-10-03 {'RestrictedCashAndInvestmentsCurrent': 55}
+CVX 2026-09-30 {'RestrictedInvestmentsCurrent': 1100}
+DE 2026-11-01 {'MarketableSecurities': 1324}
+GE 2026-09-30 {'DebtSecuritiesAvailableForSaleAccruedInterestAfterAllowanceForCreditLossCurrent': 508}
+UNP 2026-09-30 {'HeldToMaturitySecuritiesCurrent': 875}
+MMM 2026-09-30 {'DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent': 310}
+UUUU 2026-09-30 {}
+VRT 2026-09-30 {'DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLossCurrent': 199, 'DebtSecuritiesHeldToMaturityFairValueCurrent': 199}
+ZS 2026-10-31 {'DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent': 2696}
+CRUS 2026-09-26 {'DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent': 32}
+NXPI 2026-09-27 {'MarketableSecurities': 3}
