@@ -35,6 +35,7 @@ def satir(s, g):
     if len(s) < 12: return "      –      "
     n = {"g21": 1, "g63": 3, "g126": 6}[g]; return f"{s.mean()*100:+5.1f} (t {s.mean()/s.std()*np.sqrt(len(s)/n):+4.1f})"
 if __name__ == "__main__":
+    print("YAY içeriği", V.fon_icerik("YAY"))
     P, F = panel(); P.to_pickle("onbellek/panel.pkl"); R = ["# Ölçüt araştırması", "", f"{V.BUGUN}, BIST {P[P.pz=='BIST'].kod.nunique()} şirket, ABD {P[P.pz=='ABD'].kod.nunique()} şirket, {len(P)} şirket-ay", ""]
     for pz in ("BIST", "ABD"):
         X = P[P.pz == pz]; R += [f"## {pz}: temel verisi olan satır {X.dd.notna().mean()*100:.0f}%", "", "| Ölçüt | dolu % | 1 ay ≤2020 | 3 ay ≤2020 | 6 ay ≤2020 | 1 ay ≥2021 | 3 ay ≥2021 | 6 ay ≥2021 |", "|---|---|---|---|---|---|---|---|"]

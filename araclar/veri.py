@@ -14,6 +14,9 @@ ABD = """AAPL MSFT NVDA GOOGL AMZN META AVGO TSLA ORCL CRM ADBE AMD INTC QCOM TX
 LLY JNJ MRK ABBV PFE TMO ABT DHR AMGN GILD BMY ISRG VRTX REGN SYK WMT COST PG KO PEP MCD NKE SBUX HD LOW TGT DIS NFLX CMCSA XOM CVX COP SLB EOG OXY CAT DE HON GE BA LMT RTX UNP UPS FDX MMM EMR ETN
 LIN SHW FCX NEM NUE VZ T TMUS NEE DUK SO UUUU UEC CDE HL AA CLF MP""".split()
 
+# SEC şirket numaraları; her indirmede şirket kodu servisten doğrulanır
+CIK = dict(zip(*[iter("""AAPL 320193 MSFT 789019 NVDA 1045810 GOOGL 1652044 AMZN 1018724 META 1326801 AVGO 1730168 TSLA 1318605 ORCL 1341439 CRM 1108524 ADBE 796343 AMD 2488 INTC 50863 QCOM 804328 TXN 97476 MU 723125 AMAT 6951 LRCX 707549 KLAC 319201 NOW 1373715 INTU 896878 IBM 51143 CSCO 858877 ACN 1467373 PANW 1327567 SNPS 883241 CDNS 813672 ANET 1596532 ADI 6281 MRVL 1835632 ON 1097864 MCHP 827054 WDC 106040 STX 1137789 HPQ 47217 LLY 59478 JNJ 200406 MRK 310158 ABBV 1551152 PFE 78003 TMO 97745 ABT 1800 DHR 313616 AMGN 318154 GILD 882095 BMY 14272 ISRG 1035267 VRTX 875320 REGN 872589 SYK 310764 WMT 104169 COST 909832 PG 80424 KO 21344 PEP 77476 MCD 63908 NKE 320187 SBUX 829224 HD 354950 LOW 60667 TGT 27419 DIS 1744489 NFLX 1065280 CMCSA 1166691 XOM 34088 CVX 93410 COP 1163165 SLB 87347 EOG 821189 OXY 797468 CAT 18230 DE 315189 HON 773840 GE 40545 BA 12927 LMT 936468 RTX 101829 UNP 100885 UPS 1090727 FDX 1048911 MMM 66740 EMR 32604 ETN 1551182 LIN 1707925 SHW 89800 FCX 831259 NEM 1164727 NUE 73309 VZ 732712 T 732717 TMUS 1283699 NEE 753308 DUK 1326160 SO 92122 UUUU 1385849 UEC 1334933 CDE 215466 HL 719413 AA 1675149 CLF 764065 MP 1801368 SNDK 2023554 PLTR 1321655 APP 1751008 CRWD 1535527 DELL 1571996 VRT 1674101 GEV 1996810 HPE 1645590 DDOG 1561550 SNOW 1640147 NET 1477333 LITE 1633978 COHR 820318 CIEN 936395 TER 97210 SMCI 1375365 AMKR 1047127 KEYS 1601046 APH 820313 GLW 24741 MPWR 1280452 FTNT 1262039 ZS 1713683 WDAY 1327811 UBER 1543151 ADSK 769397 TEAM 1650372 ENTG 1101302 MKSI 1049502 CRUS 772406 SWKS 4127 NXPI 1413447""".split())] * 2))
+
 def getir(url, basliklar=UA, veri=None, deneme=4, sure=60):
     for i in range(deneme):
         try: return urllib.request.urlopen(urllib.request.Request(url, headers=basliklar, data=veri), timeout=sure).read()
@@ -167,16 +170,18 @@ def _sec_ayikla(d):
         if "isletme" in o: o["fcf"] = o["isletme"] - o.get("yatirim", 0)
         if o.get("varlik") and o.get("satis") is not None and o.get("ozkaynak") is not None: donem[E] = o
     return donem
-def abd_bilanco(kodlar, tazele=(), gun=7, isci=4):
+def abd_bilanco(kodlar, tazele=(), gun=7, isci=3):
     ob = oku("abd") or {"_t": {}}; bug = BUGUN.toordinal()
-    cik = oku("cik")
-    if not cik or any(k not in cik for k in kodlar):
-        d = json.loads(getir("https://www.sec.gov/files/company_tickers.json", GENEL)); cik = {x["ticker"]: x["cik_str"] for x in d.values()}; sakla("cik", cik)
-    gerek = [k for k in kodlar if k in cik and (k not in ob or k in tazele or bug - ob["_t"].get(k, 0) >= gun)]
+    gerek = [k for k in kodlar if k in CIK and (k not in ob or k in tazele or bug - ob["_t"].get(k, 0) >= gun)]
     def f(k):
-        try: ob[k] = _sec_ayikla(json.loads(getir(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik[k]:010d}.json", GENEL))); ob["_t"][k] = bug
+        no = int(CIK[k])
+        try:
+            if k not in ob:                      # ilk kez: numara gerçekten bu şirketin mi?
+                t = json.loads(getir(f"https://data.sec.gov/submissions/CIK{no:010d}.json", GENEL))["tickers"]
+                if k not in t: print("SEC numarası uyuşmuyor", k, t[:4]); return
+            ob[k] = _sec_ayikla(json.loads(getir(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{no:010d}.json", GENEL))); ob["_t"][k] = bug
         except Exception as e: print("SEC yok", k, repr(e)[:100])
-        time.sleep(0.3)
+        time.sleep(0.4)
     with ThreadPoolExecutor(isci) as ex: list(ex.map(f, gerek))
     print(f"SEC: {len(gerek)} şirket"); sakla("abd", ob); return ob
 
