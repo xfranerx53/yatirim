@@ -5,7 +5,7 @@ YON = ["mom12", "mom6", "o200", "o50_200", "egim", "zirve"]                     
 SUTUN = {"deger": {"fk": 1, "nakitf": 1, "dd": 1}, "karlilik": {"ozkar": 1, "marj": 1, "brutv": 1},
          "buyume": {"buyume": 1, "kard": 1, "marjd": 1}, "saglamlik": {"borc": -1, "cari": 1}}
 AL, SAT = 60, 40
-AGIRLIK = {"teknik": 0.45, "temel": 0.40, "haber": 0.15}
+AGIRLIK = {"teknik": 0.50, "temel": 0.35, "haber": 0.15}
 
 def sira(df): return df.rank(axis=1, pct=True).where(df.notna().sum(axis=1) >= 12)
 def bilesik(L, en_az):

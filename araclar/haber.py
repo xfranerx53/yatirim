@@ -42,11 +42,40 @@ def kap(kod):
         out.append({"baslik": f"{k}: {s}" if s and sade(s) != sade(k) else k, "link": f"https://www.kap.org.tr/tr/Bildirim/{x['disclosureIndex']}", "kaynak": "KAP", "t": t, "ozet": "", "kap": True})
     return out
 
+GENEL_TR = ["https://www.bloomberght.com/rss", "https://www.dunya.com/rss", "https://www.aa.com.tr/tr/rss/default?cat=ekonomi", "https://www.trthaber.com/ekonomi_articles.rss", "https://www.haberturk.com/rss/ekonomi.xml",
+            "https://www.ekonomim.com/rss", "https://www.borsagundem.com.tr/rss", "https://www.ekonomist.com.tr/rss", "https://www.cnnturk.com/feed/rss/ekonomi/news"]
+KRIPTO = ["https://cointelegraph.com/rss", "https://uzmancoin.com/feed/", "https://www.btchaber.com/feed/"]
+_havuz, _google = {}, [True]
+def havuz(L):
+    out = []
+    for u in L:
+        if u not in _havuz: _havuz[u] = rss(u)
+        for h in _havuz[u]: h["kaynak"] = h["kaynak"] or re.sub(r"^(www|feeds?)\.", "", urllib.parse.urlparse(u).netloc)
+        out += [dict(h) for h in _havuz[u]]
+    return out
+def google(q, dil):
+    """Google sınır koyduğunda (429/503) o çalıştırmada bir daha denenmez; diğer kaynaklar yeterli."""
+    if not _google[0]: return []
+    u = f"https://news.google.com/rss/search?q={urllib.parse.quote(q + f' when:{GUN}d')}&" + ("hl=tr&gl=TR&ceid=TR:tr" if dil == "tr" else "hl=en-US&gl=US&ceid=US:en")
+    try: urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30).close()
+    except urllib.error.HTTPError as e:
+        if e.code in (429, 503): _google[0] = False; print("Google Haberler sınırladı, bu turda kullanılmıyor")
+        return []
+    except Exception: return []
+    time.sleep(1); return rss(u)
+def bing(q, dil):
+    L = rss(f"https://www.bing.com/news/search?q={urllib.parse.quote(q)}&format=rss&" + ("setlang=tr&cc=tr" if dil == "tr" else "setlang=en&cc=us")); time.sleep(0.5)
+    for h in L:
+        g = urllib.parse.parse_qs(urllib.parse.urlparse(h["link"] or "").query).get("url")
+        if g: h["link"] = g[0]
+        h["kaynak"] = h["kaynak"] or re.sub(r"^www\.", "", urllib.parse.urlparse(h["link"] or "").netloc)
+    return L
 def topla(v, en=20):
-    L = []
-    for q in v.get("haber_tr", []): L += rss(f"https://news.google.com/rss/search?q={urllib.parse.quote(q + f' when:{GUN}d')}&hl=tr&gl=TR&ceid=TR:tr"); time.sleep(0.4)
-    for q in v.get("haber_en", []): L += rss(f"https://news.google.com/rss/search?q={urllib.parse.quote(q + f' when:{GUN}d')}&hl=en-US&gl=US&ceid=US:en"); time.sleep(0.4)
-    if v.get("tip") == "ABD": L += rss(f"https://feeds.finance.yahoo.com/rss/2.0/headline?s={v['yahoo']}&region=US&lang=en-US", True)
+    L = havuz(GENEL_TR + (KRIPTO if v["ad"] == "BTC" else []) + (["https://www.world-nuclear-news.org/rss"] if v["ad"] == "UUUU" else []))
+    for dil in ("tr", "en"):
+        for q in v.get("haber_" + dil, []): L += bing(q, dil) + google(q, dil)
+    for s in v.get("haber_yahoo", []) + ([v["yahoo"]] if v.get("tip") == "ABD" else []): L += rss(f"https://feeds.finance.yahoo.com/rss/2.0/headline?s={urllib.parse.quote(s)}&region=US&lang=en-US", True)
+    if v.get("tip") == "ABD": L += [dict(h, kaynak="Seeking Alpha") for h in rss(f"https://seekingalpha.com/api/sa/combined/{v['yahoo']}.xml")]
     if v.get("tip") == "BIST": L += kap(v["ad"])
     sinir = SIMDI() - datetime.timedelta(days=GUN); a = re.compile(v["anahtar"], re.I); S, kume = [], []
     for h in sorted(L, key=lambda h: h["t"], reverse=True):
@@ -86,7 +115,7 @@ def puan(L):
     return round(50 + 50 * s / (n + 3)) if n else 50
 def analiz(v, model=None):
     L = topla(v)
-    if not L: return {"puan": 50, "ozet": "Son iki haftada haber bulunamadı.", "olumlu": "", "risk": "", "haberler": []}
+    if not L: return {"puan": None, "ozet": "Son iki haftada haber bulunamadı.", "olumlu": "", "risk": "", "haberler": []}
     y = yorumla(v["aciklama"], L, model)
     if y:
         g = {x["no"]: x for x in y["haberler"]}

@@ -103,7 +103,11 @@
     "gold price",
     "gold demand central banks"
    ],
-   "anahtar": "altın|gold|ons\\b"
+   "anahtar": "altın|gold|ons\\b",
+   "haber_yahoo": [
+    "GC=F",
+    "GLD"
+   ]
   },
   {
    "ad": "UUUU",
@@ -118,7 +122,10 @@
     "\"Energy Fuels\" UUUU",
     "uranium price"
    ],
-   "anahtar": "Energy Fuels|UUUU|uranium|uranyum"
+   "anahtar": "Energy Fuels|UUUU|uranium|uranyum",
+   "haber_yahoo": [
+    "URA"
+   ]
   },
   {
    "ad": "GOOGLB (Alphabet)",
@@ -163,7 +170,10 @@
     "Bitcoin price",
     "Bitcoin ETF flows"
    ],
-   "anahtar": "Bitcoin|BTC|kripto|crypto"
+   "anahtar": "Bitcoin|BTC|kripto|crypto",
+   "haber_yahoo": [
+    "BTC-USD"
+   ]
   }
  ],
  "fonlar": [
@@ -181,7 +191,17 @@
     "Micron OR Microsoft earnings",
     "Nasdaq tech stocks"
    ],
-   "anahtar": "Nasdaq|teknoloji|çip|chip|semiconductor|Micron|Microsoft|Sandisk|tech"
+   "anahtar": "Nasdaq|teknoloji|çip|chip|semiconductor|Micron|Microsoft|Sandisk|tech",
+   "haber_yahoo": [
+    "QQQ",
+    "SOXX",
+    "MU",
+    "MSFT"
+   ],
+   "benzer": {
+    "SMH": 0.7,
+    "QQQ": 0.3
+   }
   }
  ]
 }

@@ -2,7 +2,7 @@ name: Ölçüt araştırması
 on:
   workflow_dispatch:
   push:
-    paths: ["araclar/arastirma*.py", ".github/workflows/arastirma.yml"]
+    paths: ["araclar/arastirma*.py"]
 permissions:
   contents: write
 concurrency: arastirma
