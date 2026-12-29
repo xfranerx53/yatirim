@@ -1,89 +1,187 @@
 {
-  "aciklama": "Takip edilen varlıklar. ad=defterdeki ad, yahoo=veri sembolü, tip (BIST/ABD/kripto), para, haber=Türkçe haber araması. fonlar=TEFAS fonları (fvt.com.tr/ekofin kaynağı). Kişisel veri (adet, maliyet) buraya yazılmaz.",
-  "liste": [
-    {
-      "ad": "THYAO",
-      "yahoo": "THYAO.IS",
-      "tip": "BIST",
-      "para": "TL",
-      "haber": "THYAO Türk Hava Yolları hisse"
-    },
-    {
-      "ad": "TUPRS",
-      "yahoo": "TUPRS.IS",
-      "tip": "BIST",
-      "para": "TL",
-      "haber": "TUPRS Tüpraş hisse"
-    },
-    {
-      "ad": "FROTO",
-      "yahoo": "FROTO.IS",
-      "tip": "BIST",
-      "para": "TL",
-      "haber": "FROTO Ford Otosan hisse"
-    },
-    {
-      "ad": "BIMAS",
-      "yahoo": "BIMAS.IS",
-      "tip": "BIST",
-      "para": "TL",
-      "haber": "BIMAS BİM hisse"
-    },
-    {
-      "ad": "KCHOL",
-      "yahoo": "KCHOL.IS",
-      "tip": "BIST",
-      "para": "TL",
-      "haber": "KCHOL Koç Holding hisse"
-    },
-    {
-      "ad": "ORZAX",
-      "yahoo": "ORZAX.IS",
-      "tip": "BIST",
-      "para": "TL",
-      "haber": "ORZAX Orzax hisse"
-    },
-    {
-      "ad": "PAXG (altın)",
-      "yahoo": "PAXG-USD",
-      "tip": "kripto",
-      "para": "USD",
-      "haber": "altın ons fiyat"
-    },
-    {
-      "ad": "UUUU",
-      "yahoo": "UUUU",
-      "tip": "ABD",
-      "para": "USD",
-      "haber": "Energy Fuels uranyum hisse"
-    },
-    {
-      "ad": "GOOGLB (Alphabet)",
-      "yahoo": "GOOGL",
-      "tip": "ABD",
-      "para": "USD",
-      "haber": "Alphabet Google hisse"
-    },
-    {
-      "ad": "NVDAB (Nvidia)",
-      "yahoo": "NVDA",
-      "tip": "ABD",
-      "para": "USD",
-      "haber": "Nvidia hisse"
-    },
-    {
-      "ad": "BTC",
-      "yahoo": "BTC-USD",
-      "tip": "kripto",
-      "para": "USD",
-      "haber": "Bitcoin BTC fiyat"
-    }
-  ],
-  "fonlar": [
-    {
-      "ad": "YAY (fon)",
-      "kod": "YAY",
-      "para": "TL"
-    }
-  ]
+ "aciklama": "Takip edilen varlıklar. ad=defterdeki ad, yahoo=veri sembolü, tip (BIST/ABD/kripto), para, haber=Türkçe haber araması. fonlar=TEFAS fonları (fvt.com.tr/ekofin kaynağı). Kişisel veri (adet, maliyet) buraya yazılmaz.",
+ "liste": [
+  {
+   "ad": "THYAO",
+   "yahoo": "THYAO.IS",
+   "tip": "BIST",
+   "para": "TL",
+   "aciklama": "Türk Hava Yolları (THYAO), havayolu şirketi",
+   "haber_tr": [
+    "THYAO",
+    "\"Türk Hava Yolları\" hisse OR bilanço OR filo OR yolcu"
+   ],
+   "haber_en": [
+    "\"Turkish Airlines\" stock OR results OR order"
+   ],
+   "anahtar": "THYAO|Türk Hava Yolları|Turkish Airlines|THY\\b"
+  },
+  {
+   "ad": "TUPRS",
+   "yahoo": "TUPRS.IS",
+   "tip": "BIST",
+   "para": "TL",
+   "aciklama": "Tüpraş (TUPRS), petrol rafinerisi şirketi",
+   "haber_tr": [
+    "TUPRS",
+    "Tüpraş hisse OR rafineri OR bilanço"
+   ],
+   "haber_en": [
+    "Tupras refinery"
+   ],
+   "anahtar": "TUPRS|Tüpraş|Tupras"
+  },
+  {
+   "ad": "FROTO",
+   "yahoo": "FROTO.IS",
+   "tip": "BIST",
+   "para": "TL",
+   "aciklama": "Ford Otosan (FROTO), ticari araç üreticisi ve ihracatçısı",
+   "haber_tr": [
+    "FROTO",
+    "\"Ford Otosan\""
+   ],
+   "haber_en": [
+    "\"Ford Otosan\""
+   ],
+   "anahtar": "FROTO|Ford Otosan"
+  },
+  {
+   "ad": "BIMAS",
+   "yahoo": "BIMAS.IS",
+   "tip": "BIST",
+   "para": "TL",
+   "aciklama": "BİM Birleşik Mağazalar (BIMAS), indirim marketi zinciri",
+   "haber_tr": [
+    "BIMAS",
+    "\"BİM Birleşik Mağazalar\" OR \"BİM hisse\""
+   ],
+   "haber_en": [
+    "\"BIM Birlesik\""
+   ],
+   "anahtar": "BIMAS|BİM\\b|BIM Birle"
+  },
+  {
+   "ad": "KCHOL",
+   "yahoo": "KCHOL.IS",
+   "tip": "BIST",
+   "para": "TL",
+   "aciklama": "Koç Holding (KCHOL), sanayi ve finans holdingi",
+   "haber_tr": [
+    "KCHOL",
+    "\"Koç Holding\""
+   ],
+   "haber_en": [
+    "\"Koc Holding\""
+   ],
+   "anahtar": "KCHOL|Koç Holding|Koc Holding"
+  },
+  {
+   "ad": "ORZAX",
+   "yahoo": "ORZAX.IS",
+   "tip": "BIST",
+   "para": "TL",
+   "aciklama": "Orzax İlaç (ORZAX), gıda takviyesi üreticisi",
+   "haber_tr": [
+    "ORZAX",
+    "Orzax ilaç hisse"
+   ],
+   "haber_en": [],
+   "anahtar": "ORZAX|Orzax"
+  },
+  {
+   "ad": "PAXG (altın)",
+   "yahoo": "PAXG-USD",
+   "tip": "kripto",
+   "para": "USD",
+   "aciklama": "Ons altın (PAXG, dolar bazında altın fiyatı)",
+   "haber_tr": [
+    "ons altın",
+    "altın fiyatları Fed faiz"
+   ],
+   "haber_en": [
+    "gold price",
+    "gold demand central banks"
+   ],
+   "anahtar": "altın|gold|ons\\b"
+  },
+  {
+   "ad": "UUUU",
+   "yahoo": "UUUU",
+   "tip": "ABD",
+   "para": "USD",
+   "aciklama": "Energy Fuels (UUUU), ABD'li uranyum ve nadir toprak üreticisi",
+   "haber_tr": [
+    "Energy Fuels uranyum"
+   ],
+   "haber_en": [
+    "\"Energy Fuels\" UUUU",
+    "uranium price"
+   ],
+   "anahtar": "Energy Fuels|UUUU|uranium|uranyum"
+  },
+  {
+   "ad": "GOOGLB (Alphabet)",
+   "yahoo": "GOOGL",
+   "tip": "ABD",
+   "para": "USD",
+   "aciklama": "Alphabet (Google'ın sahibi, GOOGL)",
+   "haber_tr": [
+    "Alphabet Google hisse"
+   ],
+   "haber_en": [
+    "Alphabet stock GOOGL",
+    "Google antitrust OR earnings OR cloud"
+   ],
+   "anahtar": "Alphabet|Google|GOOGL"
+  },
+  {
+   "ad": "NVDAB (Nvidia)",
+   "yahoo": "NVDA",
+   "tip": "ABD",
+   "para": "USD",
+   "aciklama": "Nvidia (NVDA), yapay zekâ çipi üreticisi",
+   "haber_tr": [
+    "Nvidia hisse"
+   ],
+   "haber_en": [
+    "Nvidia stock NVDA",
+    "Nvidia export OR earnings OR orders"
+   ],
+   "anahtar": "Nvidia|NVDA"
+  },
+  {
+   "ad": "BTC",
+   "yahoo": "BTC-USD",
+   "tip": "kripto",
+   "para": "USD",
+   "aciklama": "Bitcoin (BTC), dolar bazında",
+   "haber_tr": [
+    "Bitcoin"
+   ],
+   "haber_en": [
+    "Bitcoin price",
+    "Bitcoin ETF flows"
+   ],
+   "anahtar": "Bitcoin|BTC|kripto|crypto"
+  }
+ ],
+ "fonlar": [
+  {
+   "ad": "YAY (fon)",
+   "kod": "YAY",
+   "para": "TL",
+   "aciklama": "Yapı Kredi Portföy Yabancı Teknoloji Sektörü Fonu (YAY); içinde Micron, Microsoft, Alphabet, Sandisk, Nvidia gibi ABD teknoloji ve çip hisseleri var",
+   "haber_tr": [
+    "Nasdaq teknoloji hisseleri",
+    "çip hisseleri"
+   ],
+   "haber_en": [
+    "semiconductor stocks",
+    "Micron OR Microsoft earnings",
+    "Nasdaq tech stocks"
+   ],
+   "anahtar": "Nasdaq|teknoloji|çip|chip|semiconductor|Micron|Microsoft|Sandisk|tech"
+  }
+ ]
 }

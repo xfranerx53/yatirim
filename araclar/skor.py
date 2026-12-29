@@ -134,7 +134,7 @@ for v in liste:
         res["varliklar"].append({"ad":v["ad"],"yahoo":v["yahoo"],"tip":v["tip"],"para":v["para"],
             "fiyat":round(C[-1],2),"gun_degisim":gun_deg,"yil_dusuk":round(ymin,2),"yil_yuksek":round(ymax,2),"yil_konum":konum,"puan":puan,"gostergeler":g,
             "al":sum(1 for x in g if x[2]=="AL"),"sat":sum(1 for x in g if x[2]=="SAT"),
-            "puan4s":p4,"gostergeler4s":g4,"backtest":bt,"haberler":haberler(v.get("haber") or v["ad"])})
+            "puan4s":p4,"gostergeler4s":g4,"backtest":bt,"haberler":haberler((v.get("haber_tr") or [v["ad"]])[0])})
     except Exception as e:
         res["varliklar"].append({"ad":v["ad"],"hata":str(e)[:120]})
 
