@@ -196,7 +196,7 @@ def fon_fiyat(kod):
     return {}
 eski = yukle("gecmis.json", {}); GEC = {}
 for v in LISTE:
-    if v["yahoo"] in F: GEC[v["ad"]] = {str(t.date()): round(float(c), 4) for t, c in F[v["yahoo"]].c[-800:].items()}
+    if v["yahoo"] in F: GEC[v["ad"]] = {str(t.date()): round(float(c), 4) for t, c in F[v["yahoo"]].c[-(1110 if v["tip"] == "kripto" else 800):].items()}
 GEC["USDTRY"] = {str(t.date()): round(float(c), 4) for t, c in F["USDTRY=X"].c[-800:].items()}
 for f in FON: g = {**eski.get(f["ad"], {}), **{t: round(x, 4) for t, x in fon_fiyat(f["kod"]).items()}}; GEC[f["ad"]] = dict(sorted(g.items())[-800:])
 for k, g in eski.items(): GEC.setdefault(k, g)
@@ -207,7 +207,7 @@ for f in FON:
         g = pd.Series({pd.Timestamp(t): x for t, x in GEC[f["ad"]].items()}).sort_index(); z = b[b.index < g.index[0]]; tam = pd.concat([z * g.iloc[0] / z.iloc[-1], g]); df = pd.DataFrame({"h": tam, "l": tam, "c": tam, "a": tam, "v": 0.0})
         L = [(s, a, w) for s, a, w in icerik[f["kod"]] if s in PA["F"] and PA["F"][s].dropna().size]; W = sum(x[2] for x in L); q = pd.DataFrame({s: PA["F"][s].ffill(limit=5) for s, _, _ in L}); w_ = pd.Series({s: w for s, _, w in L}); Fm = ((q * w_).sum(axis=1) / (q.notna() * w_).sum(axis=1)).where(q.notna().sum(axis=1) >= min(3, len(L))) if L else None
         tek = {"kod": f["kod"], "benzer": True, "gercek_bas": str(g.index[0].date()), "temel_detay": {"donem": None, "kapsam": r(W, 0), "tablo": [["icerik", a, f"%{sy(w)}", None, r(PA["F"][s].dropna().iloc[-1], 0)] for s, a, w in L]}}
-        gercek = pd.DataFrame({k: g for k in ("h", "l", "c", "a")}).assign(v=0.0); tekli({**f, "tip": "fon"}, f["para"], df, df, Fm.reindex(df.index, method="ffill", limit=7) if Fm is not None else None, tek, "Fonun içindeki en büyük şirketler")
+        gercek = pd.DataFrame({k: g for k in ("h", "l", "c", "a")}).assign(v=0.0); tekli({**f, "tip": "fon"}, f["para"], df, df, Fm.reindex(df.index, method="ffill", limit=7) if Fm is not None else None, tek, "İçindeki hisseler")
     except Exception as e:
         import traceback; traceback.print_exc(); VAR.append({"ad": f["ad"], "tip": "fon", "para": f["para"], "hata": repr(e)[:120]})
 

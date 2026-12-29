@@ -120,7 +120,7 @@ def analiz(v, model=None):
     y = yorumla(v["aciklama"], L, model)
     if y:
         g = {x["no"]: x for x in y["haberler"]}
-        for i, h in enumerate(L, 1): h.update({k: g[i][k] for k in ("ilgili", "etki", "onem", "olay", "neden")} if i in g else {"ilgili": False, "etki": 0, "onem": 1, "olay": 0, "neden": ""})
+        for i, h in enumerate(L, 1): h.update({k: g[i].get(k, "") for k in ("ilgili", "etki", "onem", "olay", "neden", "tr")} if i in g else {"ilgili": False, "etki": 0, "onem": 1, "olay": 0, "neden": "", "tr": ""})
     out = {"puan": puan(L) if y else None, "ozet": y["ozet"] if y else "", "olumlu": y["olumlu"] if y else "", "risk": y["risk"] if y else "", "model": y["model"].split("/")[-1] if y else None,
-           "haberler": [{k: (h[k].strftime("%Y-%m-%dT%H:%MZ") if k == "t" else h[k]) for k in ("baslik", "link", "kaynak", "t", "ilgili", "etki", "onem", "neden") if k in h} for h in L]}
+           "haberler": [{k: (h[k].strftime("%Y-%m-%dT%H:%MZ") if k == "t" else h[k]) for k in ("baslik", "link", "kaynak", "t", "ilgili", "etki", "onem", "neden", "tr") if k in h and (k != "tr" or h[k])} for h in L]}
     return out
