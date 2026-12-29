@@ -15,7 +15,7 @@ def panel():
             df = F.get(k + (".IS" if pz == "BIST" else ""))
             if df is None or len(df) < 300: continue
             tk = O.teknik(df)
-            try: tm = O.temel_tablo(O.bist_seri(B.get(k, {}), usd) if pz == "BIST" else {a: dict(b) for a, b in A.get(k, {}).items()}, df, usd, pz == "BIST")
+            try: tm = O.temel_tablo(O.bist_seri(B.get(k, {}), usd, B["THYAO"]) if pz == "BIST" else {a: dict(b) for a, b in A.get(k, {}).items()}, df, usd, pz == "BIST")
             except Exception as e: print("temel hata", k, repr(e)[:120]); tm = None
             x = tk.join(tm[[c for c in TEM + ["donem", "pd"] if c in tm]]) if tm is not None else tk
             for g in (21, 63, 126): x[f"g{g}"] = df.a.shift(-g) / df.a - 1

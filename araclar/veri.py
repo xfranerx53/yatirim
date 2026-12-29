@@ -86,19 +86,28 @@ def son_donemler(n):
         if p == 0: y, p = y - 1, 12
         L.append((y, p)); p -= 3
     return L
-def bist_bilanco(kodlar, ilk=2015, isci=5):
-    """{kod: {"2026-09": {...}}}; eksik olanlar ve son iki dönem indirilir."""
-    ob = oku("bist") or {}; kilit = threading.Lock(); isler = []
+def bist_bilanco(kodlar, ilk=2015, isci=5, gun=7):
+    """{kod: {"2026-09": {...}}}. Eksikler indirilir; son dört dönem ile son iki yıl sonu haftada bir tazelenir
+    (İş Yatırım yıl sonu tablolarını yeni dönem geldikçe o dönemin alım gücüne çeviriyor; bkz. olcut.bist_duzelt)."""
+    ob = oku("bist") or {}; kilit = threading.Lock(); isler = []; bug = BUGUN.toordinal()
+    ad = lambda x: f"{x[0]}-{x[1]:02d}"; D = son_donemler((BUGUN.year - ilk + 1) * 4); taze = set(D[:4]) | set([x for x in D if x[1] == 12][:2])
+    yeni_yay = [x for x in D[:2]]                      # açıklanmış olabilecek en yeni dönemler
+    if ob.get("THYAO"):                                # THY'nin yıl sonu değeri değiştiyse endeksleme değişmiştir: hepsini tazele
+        y = [x for x in D if x[1] == 12][0]
+        try:
+            r = _isy("THYAO", [y])
+            if r and ob["THYAO"].get(ad(y)) and abs(r[ad(y)]["varlik"] / ob["THYAO"][ad(y)]["varlik"] - 1) > 1e-6: gun = 0; print("yıl sonu endekslemesi değişmiş, hepsi tazeleniyor")
+        except Exception as e: print("THYAO denetimi", repr(e)[:80])
     for k in kodlar:
-        d = ob.setdefault(k, {}); bos = set(d.get("_yok", []))
-        gerek = [x for x in son_donemler((BUGUN.year - ilk + 1) * 4) if x[0] >= ilk and f"{x[0]}-{x[1]:02d}" not in d and f"{x[0]}-{x[1]:02d}" not in bos]
+        d = ob.setdefault(k, {}); bos = set(d.get("_yok", [])); eskidi = bug - d.get("_t", 0) >= gun
+        gerek = [x for x in D if (ad(x) not in d and ad(x) not in bos and (eskidi or x not in taze)) or (eskidi and x in taze)]
         isler += [(k, gerek[i:i + 4]) for i in range(0, len(gerek), 4)]
     def f(i):
         k, g = i
         try: r = _isy(k, g)
         except Exception as e: print("bilanço yok", k, g[0], repr(e)[:80]); return
-        eski = {f"{y}-{p:02d}" for y, p in g if (BUGUN - datetime.date(y + p // 12, p % 12 + 1, 1)).days > 150}
-        with kilit: ob[k].update(r); ob[k]["_yok"] = sorted(set(ob[k].get("_yok", [])) | (eski - set(r)))
+        eski = {ad((y, p)) for y, p in g if (BUGUN - datetime.date(y + p // 12, p % 12 + 1, 1)).days > 150}
+        with kilit: ob[k].update(r); ob[k]["_yok"] = sorted(set(ob[k].get("_yok", [])) | (eski - set(r))); ob[k]["_t"] = bug
     t = time.time()
     with ThreadPoolExecutor(isci) as ex: list(ex.map(f, isler))
     print(f"BIST bilanço: {len(isler)} istek, {time.time()-t:.0f} sn"); sakla("bist", ob); return ob
