@@ -109,6 +109,8 @@ def yorumla(aciklama, L, model=None):
     return None
 ING = re.compile(r"\b(the|to|of|in|as|and|for|is|are|on|with|after|its|from|at|by|this|will|why|how|what|a|an|stock|stocks|shares|price|prices|gold|says|new|market)\b", re.I); TRH = re.compile(r"[ığşİĞŞ]|\b([Vv]e|[İi]le|[Bb]ir|[Bb]u|[Hh]isse|[Hh]isseleri|[Bb]orsa|[Mm]ilyar|[Mm]ilyon|[Yy]eni|[Ss]on)\b")
 def ingilizce(b): return not TRH.search(b) and (len(ING.findall(b)) >= 1 or len(b.split()) >= 6)
+RK = lambda s: {re.sub(r"\D", "", x) for x in re.findall(r"\d[\d.,]*", s)}
+def rakam_ayni(a, b): return RK(b) <= RK(a)              # çeviride başlıkta olmayan bir sayı varsa çeviri kullanılmaz
 def cevir(HB):
     """Yabancı başlıkları Türkçeye çevirir (tr alanı). Çevrilenler önbellekte tutulur, aynı başlık ikinci kez sorulmaz."""
     ob = V.oku("ceviri") or {}; H = [h for x in HB for h in x["haberler"] if ingilizce(h["baslik"])]; yeni = sorted({h["baslik"] for h in H} - set(ob))
@@ -120,7 +122,7 @@ def cevir(HB):
         except urllib.error.HTTPError as e: print("çeviri hata", e.code, e.read()[:300].decode("utf-8", "replace"))
         except Exception as e: print("çeviri hata", repr(e)[:150])
     for h in H:
-        if ob.get(h["baslik"], "").lower() not in ("", h["baslik"].lower()): h["tr"] = ob[h["baslik"]]
+        if ob.get(h["baslik"], "").lower() not in ("", h["baslik"].lower()) and rakam_ayni(h["baslik"], ob[h["baslik"]]): h["tr"] = ob[h["baslik"]]
     V.sakla("ceviri", dict(list(ob.items())[-3000:]))
 def puan(L):
     """0-100: önem ve tazelik ağırlıklı etki. Aynı olayı anlatan haberler bir kez sayılır; haber azsa 50'ye yaklaşır."""
