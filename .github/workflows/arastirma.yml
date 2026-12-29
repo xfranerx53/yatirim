@@ -1,0 +1,26 @@
+name: Ölçüt araştırması
+on:
+  workflow_dispatch:
+  push:
+    paths: ["araclar/arastirma*.py", ".github/workflows/arastirma.yml"]
+permissions:
+  contents: write
+concurrency: arastirma
+jobs:
+  is:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q pandas numpy
+      - uses: actions/cache@v4
+        with: { path: onbellek, key: "veri-${{ github.run_id }}", restore-keys: "veri-" }
+      - run: for f in araclar/arastirma*.py; do PYTHONUNBUFFERED=1 python $f || exit 1; done
+      - run: |
+          git config user.name "skor-bot"; git config user.email "bot@users.noreply.github.com"
+          git add arastirma*.md
+          git diff --cached --quiet && exit 0
+          git commit -m "Araştırma sonucu [skip ci]"
+          for i in 1 2 3 4 5; do git pull -q --rebase -X theirs && git push && exit 0; git rebase --abort 2>/dev/null || true; sleep 10; done; exit 1

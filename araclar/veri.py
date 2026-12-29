@@ -1,0 +1,193 @@
+"""Ham veri: fiyatlar (Yahoo), BIST bilançoları (İş Yatırım), ABD bilançoları (SEC), fon içeriği (fvt), Bitcoin zincir verisi (CoinMetrics).
+Hiçbiri anahtar istemez. İndirilenler onbellek/ klasöründe durur (depoya girmez, GitHub Actions önbelleğinde saklanır)."""
+import json, os, re, time, gzip, datetime, threading, urllib.request, urllib.parse, urllib.error
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np, pandas as pd
+
+OB = "onbellek"; os.makedirs(OB, exist_ok=True)
+UA, GENEL = {"User-Agent": "Mozilla/5.0"}, {"User-Agent": "yatirim-analiz/1.0"}
+BUGUN = datetime.datetime.now(datetime.timezone.utc).date()
+
+BIST = """AEFES AKSA AKSEN ALARK ARCLK ASELS ASTOR AYGAZ BIMAS BRISA BRSAN CCOLA CIMSA CLEBI DOAS DOHOL ECILC EGEEN ENJSA ENKAI EREGL FROTO GUBRF
+HEKTS KARSN KCHOL KORDS KRDMD LOGO MAVI MGROS OTKAR OYAKC PETKM PGSUS SASA SELEC SISE SOKM TAVHL TCELL THYAO TKFEN TOASO TTKOM TTRAK TUPRS ULKER VESBE VESTL ZOREN ORZAX""".split()
+ABD = """AAPL MSFT NVDA GOOGL AMZN META AVGO TSLA ORCL CRM ADBE AMD INTC QCOM TXN MU AMAT LRCX KLAC NOW INTU IBM CSCO ACN PANW SNPS CDNS ANET ADI MRVL ON MCHP WDC STX HPQ
+LLY JNJ MRK ABBV PFE TMO ABT DHR AMGN GILD BMY ISRG VRTX REGN SYK WMT COST PG KO PEP MCD NKE SBUX HD LOW TGT DIS NFLX CMCSA XOM CVX COP SLB EOG OXY CAT DE HON GE BA LMT RTX UNP UPS FDX MMM EMR ETN
+LIN SHW FCX NEM NUE VZ T TMUS NEE DUK SO UUUU UEC CDE HL AA CLF MP""".split()
+
+def getir(url, basliklar=UA, veri=None, deneme=4, sure=60):
+    for i in range(deneme):
+        try: return urllib.request.urlopen(urllib.request.Request(url, headers=basliklar, data=veri), timeout=sure).read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404 or i == deneme - 1: raise
+        except Exception:
+            if i == deneme - 1: raise
+        time.sleep(2 + 4 * i)
+
+def sakla(ad, veri):
+    with gzip.open(f"{OB}/{ad}.json.gz", "wt", encoding="utf-8") as f: json.dump(veri, f, separators=(",", ":"))
+def oku(ad):
+    try:
+        with gzip.open(f"{OB}/{ad}.json.gz", "rt", encoding="utf-8") as f: return json.load(f)
+    except Exception: return None
+
+# ---------- fiyat ----------
+def fiyat(sem, yil=15):
+    """Günlük tablo: h l c (bölünme düzeltilmiş), a (temettü dahil), v; df.attrs['bol'] = {tarih: oran}"""
+    d = json.loads(getir(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sem)}?range={yil}y&interval=1d&events=div%2Csplit"))["chart"]["result"][0]
+    q = d["indicators"]["quote"][0]; adj = d["indicators"].get("adjclose", [{}])[0].get("adjclose") or q["close"]
+    ofs = d["meta"].get("gmtoffset", 0)
+    ix = pd.to_datetime([datetime.datetime.fromtimestamp(t + ofs, datetime.timezone.utc).date() for t in d["timestamp"]])
+    df = pd.DataFrame({"h": q["high"], "l": q["low"], "c": q["close"], "a": adj, "v": q["volume"]}, index=ix, dtype=float).dropna(subset=["h", "l", "c", "a"])
+    df = df[~df.index.duplicated(keep="last")].sort_index(); df = df[df.c > 0]
+    if sem.endswith(".IS"):                      # BIST günlük sınırını aşan sıçrama = işlenmemiş sermaye artırımı; geriye doğru düzelt
+        for k in ("c", "a"):
+            r = df[k] / df[k].shift(1); kotu = r[(r < 0.7) | (r > 1.45)].index
+            for t in kotu:
+                o = r[t]; once = df.index < t; df.loc[once, [k] + (["h", "l"] if k == "c" else [])] *= o
+    df.attrs["bol"] = {datetime.datetime.fromtimestamp(x["date"], datetime.timezone.utc).date().isoformat(): x["numerator"] / x["denominator"] for x in d.get("events", {}).get("splits", {}).values()}
+    df.attrs["temettu"] = {datetime.datetime.fromtimestamp(x["date"], datetime.timezone.utc).date().isoformat(): x["amount"] for x in d.get("events", {}).get("dividends", {}).values()}
+    return df
+
+def fiyatlar(semboller, yil=15, isci=4):
+    out = {}
+    def f(s):
+        try: out[s] = fiyat(s, yil)
+        except Exception as e: print("fiyat yok", s, repr(e)[:100])
+        time.sleep(0.15)
+    with ThreadPoolExecutor(isci) as ex: list(ex.map(f, semboller))
+    return out
+
+# ---------- BIST bilançosu ----------
+KALEM = {"1A": "donen", "1AA": "nakit", "1AB": "finyat", "1BL": "varlik", "2A": "kvyuk", "2AA": "kvborc", "2BA": "uvborc", "2O": "ozkaynak", "2OA": "sermaye",
+         "3C": "satis", "3D": "brut", "3DF": "faaliyet", "3Z": "net", "4B": "amort", "4C": "isletme", "4CAI": "yatirim", "4CB": "fcf", "1AF": "stok", "1AC": "alacak"}
+def _isy(kod, donemler):
+    q = {"companyCode": kod, "exchange": "TRY", "financialGroup": "XI_29"}
+    for i in range(4): y, p = donemler[min(i, len(donemler) - 1)]; q[f"year{i+1}"] = y; q[f"period{i+1}"] = p
+    m = getir("https://www.isyatirim.com.tr/_layouts/15/IsYatirim.Website/Common/Data.aspx/MaliTablo?" + urllib.parse.urlencode(q), {**UA, "X-Requested-With": "XMLHttpRequest"}, sure=90)
+    L = json.loads(m).get("value") or []; out = {}
+    for i, (y, p) in enumerate(donemler):
+        d = {}
+        for x in L:
+            k = KALEM.get(x["itemCode"])
+            if k is None and "serbest nakit" in (x["itemDescTr"] or "").lower(): k = "fcf"
+            if k is None and "sabit sermaye yat" in (x["itemDescTr"] or "").lower(): k = "yatirim"
+            if k:
+                try: d[k] = float(x[f"value{i+1}"])
+                except (TypeError, ValueError): pass
+        if d.get("varlik") and d.get("ozkaynak") is not None and d.get("satis") is not None: out[f"{y}-{p:02d}"] = d
+    return out
+def son_donemler(n):
+    y, p = BUGUN.year, (BUGUN.month - 1) // 3 * 3
+    L = []
+    while len(L) < n:
+        if p == 0: y, p = y - 1, 12
+        L.append((y, p)); p -= 3
+    return L
+def bist_bilanco(kodlar, ilk=2015, isci=5):
+    """{kod: {"2026-09": {...}}}; eksik olanlar ve son iki dönem indirilir."""
+    ob = oku("bist") or {}; kilit = threading.Lock(); isler = []
+    for k in kodlar:
+        d = ob.setdefault(k, {}); bos = set(d.get("_yok", []))
+        gerek = [x for x in son_donemler((BUGUN.year - ilk + 1) * 4) if x[0] >= ilk and f"{x[0]}-{x[1]:02d}" not in d and f"{x[0]}-{x[1]:02d}" not in bos]
+        isler += [(k, gerek[i:i + 4]) for i in range(0, len(gerek), 4)]
+    def f(i):
+        k, g = i
+        try: r = _isy(k, g)
+        except Exception as e: print("bilanço yok", k, g[0], repr(e)[:80]); return
+        eski = {f"{y}-{p:02d}" for y, p in g if (BUGUN - datetime.date(y + p // 12, p % 12 + 1, 1)).days > 150}
+        with kilit: ob[k].update(r); ob[k]["_yok"] = sorted(set(ob[k].get("_yok", [])) | (eski - set(r)))
+    t = time.time()
+    with ThreadPoolExecutor(isci) as ex: list(ex.map(f, isler))
+    print(f"BIST bilanço: {len(isler)} istek, {time.time()-t:.0f} sn"); sakla("bist", ob); return ob
+
+def bist_yayin(donem):
+    """Bilançonun en geç bilinebileceği gün (ihtiyatlı). Enflasyon muhasebesine geçişte süreler uzatılmıştı."""
+    y, p = map(int, donem.split("-")); son = datetime.date(y + p // 12, p % 12 + 1, 1)
+    gun = {"2023-12": 150, "2024-03": 90, "2024-06": 90}.get(donem, 80 if p == 12 else 48)
+    return (son + datetime.timedelta(days=gun)).isoformat()
+
+# ---------- ABD bilançosu (SEC) ----------
+AKIS = {"satis": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet", "SalesRevenueGoodsNet"],
+        "brut": ["GrossProfit"], "maliyet": ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"], "faaliyet": ["OperatingIncomeLoss"], "net": ["NetIncomeLoss", "ProfitLoss"],
+        "isletme": ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
+        "yatirim": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"], "hisse": ["WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"]}
+STOK = {"varlik": ["Assets"], "ozkaynak": ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"], "nakit": ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
+        "finyat": ["MarketableSecuritiesCurrent", "ShortTermInvestments", "AvailableForSaleSecuritiesDebtSecuritiesCurrent"], "uvborc": ["LongTermDebtNoncurrent", "LongTermDebt"], "kvborc": ["LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings"],
+        "donen": ["AssetsCurrent"], "kvyuk": ["LiabilitiesCurrent"]}
+gn = lambda s: datetime.date.fromisoformat(s).toordinal()
+def _sec_ayikla(d):
+    g = d["facts"].get("us-gaap", {}); A, S = {}, {}
+    for ad, L in AKIS.items():
+        b = {}
+        for sira, k in enumerate(L):
+            for br, rows in g.get(k, {}).get("units", {}).items():
+                if br not in ("USD", "shares"): continue
+                for x in rows:
+                    if "start" not in x or x["form"] not in ("10-Q", "10-K", "10-Q/A", "10-K/A", "10-KT"): continue
+                    a = (x["start"], x["end"]); e = b.get(a)
+                    if e is None or (sira == e[2] and x["filed"] < e[1]): b[a] = [x["val"], x["filed"], sira]
+                    elif sira != e[2] and ad == "satis" and x["val"] > e[0] * 1.02: b[a] = [x["val"], min(x["filed"], e[1]), sira]
+        A[ad] = b
+    for ad, L in STOK.items():
+        b = {}
+        for sira, k in enumerate(L):
+            for x in g.get(k, {}).get("units", {}).get("USD", []):
+                if "start" in x or x["form"] not in ("10-Q", "10-K", "10-Q/A", "10-K/A", "10-KT"): continue
+                e = b.get(x["end"])
+                if e is None or (sira == e[2] and x["filed"] < e[1]): b[x["end"]] = [x["val"], x["filed"], sira]
+        S[ad] = b
+    donem = {}
+    ana = A["net"] or A["satis"]; uclar = sorted({e for (_, e) in ana})
+    def ttm(ad, E):
+        b = A[ad]; L = [(gn(e) - gn(s), s, e) for (s, e) in b if abs(gn(e) - gn(E)) <= 3]
+        L = [x for x in L if x[0] <= 380]
+        if not L: return None
+        u, s, e = max(L); v, dos, _ = b[(s, e)]
+        if u >= 340: return v, dos
+        onc = [(abs(gn(e) - gn(e2) - 364) + abs((gn(e2) - gn(s2)) - u), (s2, e2)) for (s2, e2) in b if 350 <= gn(e) - gn(e2) <= 380 and abs((gn(e2) - gn(s2)) - u) <= 12]
+        yil = [(abs(gn(s) - gn(e2) - 1), (s2, e2)) for (s2, e2) in b if gn(e2) - gn(s2) >= 340 and gn(e2) - gn(s2) <= 380 and abs(gn(s) - gn(e2) - 1) <= 10]
+        if not onc or not yil: return None
+        return b[min(yil)[1]][0] + v - b[min(onc)[1]][0], dos
+    def ceyrek(ad, E):
+        b = A[ad]; L = [(s, e) for (s, e) in b if abs(gn(e) - gn(E)) <= 3 and 75 <= gn(e) - gn(s) <= 105]
+        return b[L[0]] if L else None
+    for E in uclar:
+        n = ttm("net", E)
+        if not n: continue
+        o = {"net": n[0], "yayin": n[1]}
+        for ad in ("satis", "brut", "maliyet", "faaliyet", "isletme", "yatirim"):
+            x = ttm(ad, E)
+            if x: o[ad] = x[0]
+        h = ceyrek("hisse", E) or next((A["hisse"][k] for k in sorted(A["hisse"], reverse=True) if abs(gn(k[1]) - gn(E)) <= 3), None)
+        if h: o["hisse"], o["hisse_t"] = h[0], h[1]
+        for ad, b in S.items():
+            y = [k for k in b if abs(gn(k) - gn(E)) <= 3]
+            if y: o[ad] = b[y[0]][0]
+        if "brut" not in o and "maliyet" in o and "satis" in o: o["brut"] = o["satis"] - o["maliyet"]
+        if "isletme" in o: o["fcf"] = o["isletme"] - o.get("yatirim", 0)
+        if o.get("varlik") and o.get("satis") is not None and o.get("ozkaynak") is not None: donem[E] = o
+    return donem
+def abd_bilanco(kodlar, tazele=(), gun=7, isci=4):
+    ob = oku("abd") or {"_t": {}}; bug = BUGUN.toordinal()
+    cik = oku("cik")
+    if not cik or any(k not in cik for k in kodlar):
+        d = json.loads(getir("https://www.sec.gov/files/company_tickers.json", GENEL)); cik = {x["ticker"]: x["cik_str"] for x in d.values()}; sakla("cik", cik)
+    gerek = [k for k in kodlar if k in cik and (k not in ob or k in tazele or bug - ob["_t"].get(k, 0) >= gun)]
+    def f(k):
+        try: ob[k] = _sec_ayikla(json.loads(getir(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik[k]:010d}.json", GENEL))); ob["_t"][k] = bug
+        except Exception as e: print("SEC yok", k, repr(e)[:100])
+        time.sleep(0.3)
+    with ThreadPoolExecutor(isci) as ex: list(ex.map(f, gerek))
+    print(f"SEC: {len(gerek)} şirket"); sakla("abd", ob); return ob
+
+# ---------- diğer ----------
+def fon_icerik(kod):
+    """Fonun içindeki hisseler: [(sembol, ad, ağırlık %)]"""
+    t = getir(f"https://fvt.com.tr/fonlar/yatirim-fonlari/{kod}").decode("utf-8", "replace")
+    r = re.findall(r'<td[^>]*>([A-Z][A-Z0-9.\-]{0,9})</td><td[^>]*>([^<]{2,80})</td><td[^>]*>%(?:<!-- -->)?([\d.,]+)</td>', t); g = {}
+    for s, a, w in r: g.setdefault(s, (s, a, float(w.replace(".", "").replace(",", ".")) if "," in w else float(w)))
+    return sorted(g.values(), key=lambda x: -x[2])
+def btc_mvrv():
+    L, url = [], "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=CapMVRVCur&frequency=1d&page_size=10000&start_time=2011-01-01"
+    while url: d = json.loads(getir(url, GENEL)); L += d["data"]; url = d.get("next_page_url")
+    return pd.Series({pd.Timestamp(x["time"][:10]): float(x["CapMVRVCur"]) for x in L if x.get("CapMVRVCur")}).sort_index()
