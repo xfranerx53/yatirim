@@ -21,6 +21,9 @@ jobs:
       - uses: actions/cache/save@v4
         if: always()
         with: { path: onbellek, key: "veri-${{ github.run_id }}-${{ github.run_attempt }}" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: veri, path: onbellek, retention-days: 3 }
       - run: |
           git config user.name "skor-bot"; git config user.email "bot@users.noreply.github.com"
           git add arastirma*.md

@@ -9,7 +9,7 @@ def ic(X, c, g):
 R += ["| Piyasa | Puan | Dönem | 1 ay | 3 ay | 6 ay | Al bölgesi 3 ay fark | Sat bölgesi 3 ay fark |", "|---|---|---|---|---|---|---|---|"]
 for pz in ("BIST", "ABD"):
     X = P[P.pz == pz].copy(); X["gun"] = X.groupby("ay").ngroup(); M = {c: X.pivot_table(index="ay", columns="kod", values=c) for c in U.YON + [k for g in U.SUTUN.values() for k in g]}
-    T, F, S = U.hisse_puan(M); K = {"teknik": T, "temel": F, **S}
+    T, F, S = U.hisse_puan(M); K = {"teknik": T, "temel": F, **{"s_" + k: v for k, v in S.items()}}
     for w in (0.4, 0.53, 0.65): K[f"toplam t{w}"] = T * w + F * (1 - w)
     for ad, d in K.items():
         u = d.stack().rename(ad); X = X.join(u, on=["ay", "kod"])
@@ -34,4 +34,5 @@ for w in (0, .3, .5, .7, 1):
     for gec in (0, 1, 2):
         b = (1 + w * F["SMH"].a.pct_change() + (1 - w) * F["QQQ"].a.pct_change()).cumprod(); b = (b * usd.reindex(b.index, method="ffill")).shift(gec).reindex(y.index, method="ffill")
         r = pd.DataFrame({"a": y.pct_change(5), "b": b.pct_change(5)}).dropna(); R.append(f"- yarı iletken {w}, gecikme {gec}: 5 günlük uyum {r.a.corr(r.b):.2f}, dönem getirisi fon {y.iloc[-1]/y.iloc[0]-1:+.1%} karışım {b.iloc[-1]/b.dropna().iloc[0]-1:+.1%}")
+import pickle; pickle.dump(F, open("onbellek/ek.pkl", "wb")); m.to_pickle("onbellek/mvrv.pkl")
 open("arastirma2.md", "w").write("\n".join(R) + "\n"); print("\n".join(R))
