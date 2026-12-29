@@ -86,6 +86,9 @@ def son_donemler(n):
         if p == 0: y, p = y - 1, 12
         L.append((y, p)); p -= 3
     return L
+# Yeni halka arzda İş Yatırım geçen yılın ara dönemini vermiyor. ORZAX 2025/9 rakamları şirketin 9 Kasım 2026 tarihli raporundaki kıyas sütunu.
+# _izah: izahname tabloları (2023-2025) Mart 2026 alım gücüyle; Aralık 2025'ten Mart 2026'ya TÜFE oranı.
+EK = {"ORZAX": {"_izah": 1.1004, "2025-09": {"satis": 5836417044.0, "faaliyet": 1924218421.0, "net": 801982172.0}}}
 def bist_bilanco(kodlar, ilk=2015, isci=5, gun=7):
     """{kod: {"2026-09": {...}}}. Eksikler indirilir; son dört dönem ile son iki yıl sonu haftada bir tazelenir
     (İş Yatırım yıl sonu tablolarını yeni dönem geldikçe o dönemin alım gücüne çeviriyor; bkz. olcut.bist_duzelt)."""
@@ -110,7 +113,10 @@ def bist_bilanco(kodlar, ilk=2015, isci=5, gun=7):
         with kilit: ob[k].update(r); ob[k]["_yok"] = sorted(set(ob[k].get("_yok", [])) | (eski - set(r))); ob[k]["_t"] = bug
     t = time.time()
     with ThreadPoolExecutor(isci) as ex: list(ex.map(f, isler))
-    print(f"BIST bilanço: {len(isler)} istek, {time.time()-t:.0f} sn"); sakla("bist2", ob); return ob
+    print(f"BIST bilanço: {len(isler)} istek, {time.time()-t:.0f} sn"); sakla("bist2", ob)
+    for k, e in EK.items():                            # önbelleğe yazılmaz; kaynak dönemi kendisi verirse onun rakamı geçerlidir
+        if k in ob: ob[k] = {**e, **ob[k]}
+    return ob
 
 def bist_yayin(donem):
     """Bilançonun en geç bilinebileceği gün (ihtiyatlı). Enflasyon muhasebesine geçişte süreler uzatılmıştı."""
@@ -124,7 +130,8 @@ AKIS = {"satis": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedT
         "isletme": ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
         "yatirim": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"], "hisse": ["WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"]}
 STOK = {"varlik": ["Assets"], "ozkaynak": ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"], "nakit": ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
-        "finyat": ["MarketableSecuritiesCurrent", "ShortTermInvestments", "AvailableForSaleSecuritiesDebtSecuritiesCurrent"], "uvborc": ["LongTermDebtNoncurrent", "LongTermDebt"], "kvborc": ["LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings"],
+        "finyat": ["MarketableSecuritiesCurrent", "ShortTermInvestments", "MarketableSecurities", "AvailableForSaleSecuritiesDebtSecuritiesCurrent", "DebtSecuritiesCurrent", "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent", "HeldToMaturitySecuritiesCurrent", "DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLossCurrent"],
+        "hissefin": ["EquitySecuritiesFvNi"], "rayic": ["AssetsFairValueDisclosure"], "stok": ["InventoryNet"], "alacak": ["AccountsReceivableNetCurrent", "ReceivablesNetCurrent"], "uvborc": ["LongTermDebtNoncurrent", "LongTermDebt"], "kvborc": ["LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings"],
         "donen": ["AssetsCurrent"], "kvyuk": ["LiabilitiesCurrent"]}
 gn = lambda s: datetime.date.fromisoformat(s).toordinal()
 def _sec_ayikla(d):
@@ -174,13 +181,20 @@ def _sec_ayikla(d):
         if h: o["hisse"], o["hisse_t"] = h[0], h[1]
         for ad, b in S.items():
             y = [k for k in b if abs(gn(k) - gn(E)) <= 3]
-            if y: o[ad] = b[y[0]][0]
+            if y: o[ad] = b[y[0]][0]; o["_" + ad] = b[y[0]][2]
+        # Kısa vadeli menkul kıymetler: bazı şirketler toplamı ayrı etiketle vermiyor. Hisse kısmı eklenir ya da rayiç değer notu kullanılır;
+        # ikisi de dönen varlıkların nakit, stok ve alacak dışında kalanını aşamaz.
+        if o.get("donen"):
+            kalan = max(0, o["donen"] - o.get("nakit", 0) - o.get("stok", 0) - o.get("alacak", 0))
+            if "finyat" in o and o["_finyat"] >= 3 and "hissefin" in o: o["finyat"] = max(o["finyat"], min(kalan, o["finyat"] + o["hissefin"]))
+            elif "finyat" not in o and "rayic" in o and o.get("varlik") and kalan > 0.1 * o["varlik"]: o["finyat"] = min(kalan, o["rayic"])
+        o = {a: b for a, b in o.items() if a[0] != "_" and a not in ("hissefin", "rayic", "stok", "alacak")}
         if "brut" not in o and "maliyet" in o and "satis" in o: o["brut"] = o["satis"] - o["maliyet"]
         if "isletme" in o: o["fcf"] = o["isletme"] - o.get("yatirim", 0)
         if o.get("varlik") and o.get("satis") is not None and o.get("ozkaynak") is not None: donem[E] = o
     return donem
 def abd_bilanco(kodlar, tazele=(), gun=7, isci=3):
-    ob = oku("abd") or {"_t": {}}; bug = BUGUN.toordinal()
+    ob = oku("abd2") or {"_t": {}}; bug = BUGUN.toordinal()
     gerek = [k for k in kodlar if k in CIK and (k not in ob or k in tazele or bug - ob["_t"].get(k, 0) >= gun)]
     def f(k):
         no = int(CIK[k])
@@ -192,7 +206,7 @@ def abd_bilanco(kodlar, tazele=(), gun=7, isci=3):
         except Exception as e: print("SEC yok", k, repr(e)[:100])
         time.sleep(0.4)
     with ThreadPoolExecutor(isci) as ex: list(ex.map(f, gerek))
-    print(f"SEC: {len(gerek)} şirket"); sakla("abd", ob); return ob
+    print(f"SEC: {len(gerek)} şirket"); sakla("abd2", ob); return ob
 
 # ---------- diğer ----------
 def fon_icerik(kod):

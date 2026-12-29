@@ -59,12 +59,14 @@ def bist_duzelt(ham, thy, ort):
         for x in L:
             if d[k].get(x) is not None: d[k][x] /= f
     for k in sorted(d):
-        hep = [x for x in d[k] if x not in ("sermaye", "dnet")]
+        hep = [x for x in d[k] if x not in ("sermaye", "dnet")]; iz = ham.get("_izah")
+        if iz and k in ("2023-12", "2024-12"): bol(k, iz * TUFE["2024-12"] * (TUFE["2023-12"] if k == "2023-12" else 1), hep); continue
         if k.endswith("-12"):
             if k >= "2024":
                 f = endeks_katsayi(thy, k) or TUFE.get(k)
                 if f is None: d.pop(k); continue
-                bol(k, f, hep)
+                x = d[k]; ak = f * x["net"] / x["dnet"] if iz and x.get("dnet") and x.get("net") else f      # izahname: gelir tablosu bilançodan farklı tarihin alım gücünde
+                bol(k, ak, [q for q in hep if q in AKIS]); bol(k, f, [q for q in hep if q not in AKIS])
             elif ufrs and k in TUFE: bol(k, TUFE[k], hep)
         elif ufrs:
             if k in ARA23: bol(k, ARA23[k], AKIS)
@@ -91,6 +93,10 @@ def bist_seri(ham, usd, thy, ortk):
         for x in ("varlik", "ozkaynak", "nakit", "finyat", "kvborc", "uvborc", "donen", "kvyuk"):
             if x in d[k]: o[x] = d[k][x] / kur[k]
         o["sermaye"] = d[k].get("sermaye"); o["yayin"] = bist_yayin(k); out[k] = o
+        if p != 12 and b in d and b not in out and d[b].get("satis") and d[k].get("satis"):      # bir yıl önceki son 12 ay yoksa yılbaşından bugüne kıyas
+            z = lambda q, x: d[q][x] / (kur[q] if enf else ort[q]) if d[q].get(x) is not None else None
+            m = lambda q: d[q]["faaliyet"] / d[q]["satis"] if d[q].get("faaliyet") is not None else None
+            o["ytd"] = {"buyume": z(k, "satis") / z(b, "satis") - 1, "marjd": m(k) - m(b) if None not in (m(k), m(b)) else None, "kard_ham": z(k, "net") - z(b, "net") if None not in (z(k, "net"), z(b, "net")) else None}
     if out:                                                          # bedelsizler fiyatta düzeltildiği için bugünkü ödenmiş sermaye geçerli
         s = next((ham[k]["sermaye"] for k in sorted((x for x in ham if not x.startswith("_")), reverse=True) if ham[k].get("sermaye")), None)
         for k in out: out[k]["sermaye"] = s
@@ -111,6 +117,7 @@ def temel(don, yil_once):
         if m0 is not None and o.get("marj") is not None: o["marjd"] = np.clip(o["marj"] - m0, -1, 1)
         o["kard_ham"] = don["net"] - e["net"]; o["varlikb"] = V / e["varlik"] - 1
         if don.get("hisse_d") and e.get("hisse_d"): o["sulanma"] = don["hisse_d"] / e["hisse_d"] - 1
+    elif don.get("ytd"): o.update(don["ytd"])
     return {k: v for k, v in o.items() if v is not None and np.isfinite(v)}
 
 def temel_tablo(donemler, df, usd=None, bist=False):
