@@ -73,13 +73,14 @@ def yon_cumle(c, x):
     if c == "o200": return f"Fiyat 200 günlük ortalamasının {yz(x)} {'üstünde' if x > 0 else 'altında'}"
     if c == "zirve": return "Fiyat bir yıllık zirvesinde" if x > 0.995 else f"Fiyat bir yıllık zirvesinin {yz(1 - x)} altında"
     if c == "egim": return "Uzun vadeli eğim yukarı" if x > 0 else "Uzun vadeli eğim aşağı"
+def yon_iyi(c, x): return x >= 0.9 if c == "zirve" else x > 0
 TEMEL_AD = {"fk": "Fiyat / kazanç", "dd": "Piyasa değeri / defter değeri", "nakitf": "Serbest nakit verimi", "ozkar": "Özkaynak kârlılığı", "marj": "Faaliyet kâr marjı", "brutv": "Brüt kâr / varlık", "buyume": "Satış büyümesi ($)", "kard": "Kâr değişimi / piyasa değeri", "marjd": "Marj değişimi", "borc": "Net borç / varlık", "cari": "Cari oran"}
 def temel_yazi(c, x):
     if c == "fk": return f"{sy(1 / x)}" if x > 0.002 else ("zararda" if x <= 0 else "500+")
     if c == "dd": return sy(1 / x, 2) if x > 0 else "eksi özkaynak"
     if c == "cari": return sy(x, 2)
     if c == "borc": return f"%{sy(x * 100, 0)}" if x >= 0 else f"net nakit %{sy(-x * 100, 0)}"
-    if c == "marjd": return f"{'+' if x > 0 else '−'}{sy(abs(x) * 100)} puan"
+    if c == "marjd": return f"{'' if abs(x) < 0.0005 else '+' if x > 0 else '−'}{sy(abs(x) * 100)} puan"
     return f"{'−' if x < 0 else ('+' if c in ('buyume', 'kard') else '')}%{sy(abs(x) * 100, 0 if abs(x) > 0.1 else 1)}"
 def temel_cumle(c, x):
     return {"fk": (f"Kazancına göre ucuz (F/K {sy(1/x)})" if x > 0 else "Şirket zarar ediyor", f"Kazancına göre pahalı (F/K {sy(1/x)})" if x > 0 else "Şirket son 12 ayda zarar etti"),
@@ -121,8 +122,10 @@ def sina(s, a, para, kapanis):
 
 # ---------- varlıklar ----------
 VAR, SERI, HB = [], {}, {}
+_e = yukle("analiz.json", {}); ESKI = {v["ad"]: v for v in _e.get("varliklar", [])}; ESKI_T = datetime.datetime.strptime(_e["guncelleme"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=datetime.timezone.utc) if _e.get("guncelleme") else None
 def ekle(v, para, T, Fm, a, kapanis, detay):
     ad = v["ad"]; tp = topla(T, Fm) if Fm is not None and Fm.dropna().size else T; h = H.analiz(v); HB[ad] = h
+    if h["puan"] is None and h["haberler"] and ESKI.get(ad, {}).get("haber_detay", {}).get("puan") is not None and ESKI_T and (SIMDI - ESKI_T).total_seconds() < 36 * 3600: h = HB[ad] = ESKI[ad]["haber_detay"]
     son = lambda s: r(s.dropna().iloc[-1], 0) if s is not None and s.dropna().size and (a.index[-1] - s.dropna().index[-1]).days < 12 else None
     p = {"teknik": son(T), "temel": son(Fm), "haber": h["puan"]}; toplam = U.birlestir(p) if p["teknik"] is not None or p["temel"] is not None else None
     o = {"ad": ad, "tip": v.get("tip", "fon"), "para": para, "fiyat": r(kapanis.iloc[-1], 4 if kapanis.iloc[-1] < 10 else 2), "gun_degisim": r(100 * (kapanis.iloc[-1] / kapanis.iloc[-2] - 1), 2), "tarih": str(kapanis.index[-1].date()), "puan": r(toplam, 0), **p,
@@ -140,7 +143,7 @@ def hisse(v):
     tek = []
     for c in U.YON:
         m = P["M"][c]; x = m[k].dropna()
-        if k in m and x.size: q = P["R"][c][k].dropna(); q = r(100 * q.iloc[-1], 0) if q.size else None; tek.append([YON_AD[c], r(x.iloc[-1], 4), q]); s = yon_cumle(c, x.iloc[-1]); s and q is not None and g.append((abs(q - 50) * 1.0, q >= 50, s))
+        if k in m and x.size: q = P["R"][c][k].dropna(); q = r(100 * q.iloc[-1], 0) if q.size else None; tek.append([YON_AD[c], r(x.iloc[-1], 4), q]); s = yon_cumle(c, x.iloc[-1]); s and q is not None and (q >= 50) == yon_iyi(c, x.iloc[-1]) and g.append((abs(q - 50) * 1.0, q >= 50, s))
     d["yon"], d["klasik"] = tek, klasik(df); d["oynaklik"] = r(100 * P["TK"][k].oynak.iloc[-1], 0); d["destek"], d["direnc"] = r(df.l[-63:].min()), r(df.h[-63:].max())
     if k in P["TM"]:
         L, tm = [], P["TM"][k].iloc[-1]
@@ -150,16 +153,20 @@ def hisse(v):
                 if k not in m or not np.isfinite(m[k].iloc[-1]): continue
                 x = m[k].iloc[-1]; q = 100 * U.sira(m * cc[c])[k].iloc[-1]; med = m.iloc[-1].median(); L.append([grup, TEMEL_AD[c], temel_yazi(c, x), temel_yazi(c, med), r(q, 0)]); cm = temel_cumle(c, x); cm and np.isfinite(q) and g.append((abs(q - 50) * 0.9, q >= 50, cm[0] if q >= 50 else cm[1]))
         D = P["DN"][k]; ks = sorted(D); s = ks[-1]; w = D[s]
-        d["temel_detay"] = {"donem": s if len(s) == 10 else f"{s}-{ {'03': 31, '06': 30, '09': 30, '12': 31}[s[5:]] }", "yayin": None if b else w["yayin"], "pd": mr(tm.pd) if np.isfinite(tm.pd) else None, "satis": mr(w["satis"]), "net": mr(w["net"]), "sutun": {q: r(z[k].iloc[-1], 0) for q, z in P["S"].items()}, "tablo": L,
+        d["temel_detay"] = {"donem": s if len(s) == 10 else f"{s}-{ {'03': 31, '06': 30, '09': 30, '12': 31}[s[5:]] }", "yayin": None if b else w["yayin"], "pd": mr(tm.pd) if np.isfinite(tm.pd) else None, "satis": mr(w["satis"]), "net": mr(w["net"]), "tahmini": bool(w.get("yillik")), "sutun": {q: r(z[k].iloc[-1], 0) for q, z in P["S"].items()}, "tablo": L,
                             "seri": [[q, r(D[q]["satis"] / 1e6, 1), r(D[q]["net"] / 1e6, 1)] for q in ks[-12:]]}
+    if T.dropna().size and not kisa:
+        q = T.dropna().iloc[-1]; mut = np.mean([yon_iyi(c, P["M"][c][k].dropna().iloc[-1]) for c in U.YON])
+        if q >= 60 and mut < 0.5: g.append((99, True, f"Fiyatı düşse de {d['piyasa']}'teki büyük şirketlerin {yz(q / 100)} kadarından iyi gidiyor" if b else f"Fiyatı düşse de ABD'li büyük şirketlerin {yz(q / 100)} kadarından iyi gidiyor"))
+        if q <= 40 and mut > 0.5: g.append((99, False, f"Yükselse de {'BIST' if b else 'ABD'} şirketlerinin çoğunun gerisinde"))
     g.sort(key=lambda x: -x[0]); d["arti"], d["eksi"] = list(dict.fromkeys(x[2] for x in g if x[1] and x[0] >= 12))[:4], list(dict.fromkeys(x[2] for x in g if not x[1] and x[0] >= 12))[:4]
     ekle(v, para, T, Fm, df.a, df.c, d)
 
 def tekli(v, para, df, isaret, Fm, detay, temel_ad):
-    tk = O.teknik(isaret); T, z = U.tek_yon(tk); s = tk.iloc[-1]; g = [(abs(z[c].iloc[-1] - 0.5), z[c].iloc[-1] >= 0.5, yon_cumle(c, s[c])) for c in U.YON if np.isfinite(s[c]) and yon_cumle(c, s[c])]; g.sort(key=lambda x: -x[0])
-    d = {"yon": [[YON_AD[c], r(s[c], 4), r(100 * z[c].iloc[-1], 0)] for c in U.YON if np.isfinite(s[c])], "klasik": klasik(df if len(df) > 60 else isaret), "oynaklik": r(100 * s.oynak, 0), "temel_ad": temel_ad, **detay}
+    tk = O.teknik(isaret); T, z = U.tek_yon(tk); s = tk.iloc[-1]; g = [(abs(z[c].iloc[-1] - 50), yon_iyi(c, s[c]), yon_cumle(c, s[c])) for c in U.YON if np.isfinite(s[c]) and yon_cumle(c, s[c])]; g.sort(key=lambda x: -x[0])
+    d = {"yon": [[YON_AD[c], r(s[c], 4), r(z[c].iloc[-1], 0)] for c in U.YON if np.isfinite(s[c])], "klasik": klasik(df if len(df) > 60 else isaret), "oynaklik": r(100 * s.oynak, 0), "temel_ad": temel_ad, **detay}
     if len(df) > 63: d["destek"], d["direnc"] = r(df.l[-63:].min()), r(df.h[-63:].max())
-    d["arti"], d["eksi"] = [x[2] for x in g if x[1]][:3] + detay.get("_a", []), [x[2] for x in g if not x[1]][:3] + detay.get("_e", []); d.pop("_a", 0); d.pop("_e", 0); ekle(v, para, T, Fm, df.a, df.c, d)
+    d["arti"], d["eksi"] = detay.get("_a", []) + [x[2] for x in g if x[1]][:3], detay.get("_e", []) + [x[2] for x in g if not x[1]][:3]; d.pop("_a", 0); d.pop("_e", 0); ekle(v, para, T, Fm, df.a, df.c, d)
 
 for v in LISTE:
     try:
@@ -198,7 +205,7 @@ for f in FON:
     try:
         kr = sum(w * F[s].a.pct_change() for s, w in f["benzer"].items()).dropna(); b = (1 + kr).cumprod(); b = (b * usd.reindex(b.index, method="ffill")).shift(1).dropna()
         g = pd.Series({pd.Timestamp(t): x for t, x in GEC[f["ad"]].items()}).sort_index(); z = b[b.index < g.index[0]]; tam = pd.concat([z * g.iloc[0] / z.iloc[-1], g]); df = pd.DataFrame({"h": tam, "l": tam, "c": tam, "a": tam, "v": 0.0})
-        L = [(s, a, w) for s, a, w in icerik[f["kod"]] if s in PA["F"] and PA["F"][s].dropna().size]; W = sum(x[2] for x in L); Fm = sum(PA["F"][s].ffill(limit=5) * w for s, _, w in L) / W if L else None
+        L = [(s, a, w) for s, a, w in icerik[f["kod"]] if s in PA["F"] and PA["F"][s].dropna().size]; W = sum(x[2] for x in L); q = pd.DataFrame({s: PA["F"][s].ffill(limit=5) for s, _, _ in L}); w_ = pd.Series({s: w for s, _, w in L}); Fm = ((q * w_).sum(axis=1) / (q.notna() * w_).sum(axis=1)).where(q.notna().sum(axis=1) >= min(3, len(L))) if L else None
         tek = {"kod": f["kod"], "benzer": True, "gercek_bas": str(g.index[0].date()), "temel_detay": {"donem": None, "kapsam": r(W, 0), "tablo": [["icerik", a, f"%{sy(w)}", None, r(PA["F"][s].dropna().iloc[-1], 0)] for s, a, w in L]}}
         gercek = pd.DataFrame({k: g for k in ("h", "l", "c", "a")}).assign(v=0.0); tekli({**f, "tip": "fon"}, f["para"], df, df, Fm.reindex(df.index, method="ffill", limit=7) if Fm is not None else None, tek, "Fonun içindeki en büyük şirketler")
     except Exception as e:

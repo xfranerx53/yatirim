@@ -44,7 +44,7 @@ def bist_duzelt(ham, thy):
     ufrs = False
     if "2023-12" in d and "2024-03" in d and d["2024-03"]["varlik"] > 0:
         r = np.log(d["2024-03"]["varlik"] / d["2023-12"]["varlik"]); ufrs = abs(r + np.log(TUFE["2023-12"]) - 0.13) < abs(r - 0.10)
-    elif P and P[0] >= "2024": ufrs = True
+    else: ufrs = True                                                # kıyaslanacak dönem yoksa: Türkiye'de kural enflasyon muhasebesi
     if ufrs:
         for k in ("2022-12", "2023-12"):
             if k in d: bol(k, TUFE[k])
@@ -64,7 +64,9 @@ def bist_seri(ham, usd, thy):
         if ufrs and "2024-03" <= k <= "2024-09": continue            # geçiş yılı: önceki yıl çeyrekleri kıyaslanamıyor
         for x in ("satis", "brut", "faaliyet", "net", "isletme", "yatirim", "fcf", "amort"):
             L = [(k, 1)] if p == 12 else [(k, 1), (a, 1), (b, -1)]
-            if any(q not in d or d[q].get(x) is None for q, _ in L): continue
+            if any(q not in d or d[q].get(x) is None for q, _ in L):
+                if b in d or k < P[-1] or d[k].get(x) is None: continue
+                L = [(k, 12 / p)]; o["yillik"] = True                 # yeni halka arz: geçen yılın aynı dönemi yok, yıla oranla
             o[x] = sum(z * d[q][x] / (kur[q] if enf else ort[k]) for q, z in L)
         if "net" not in o or "satis" not in o: continue
         for x in ("varlik", "ozkaynak", "nakit", "finyat", "kvborc", "uvborc", "donen", "kvyuk"):

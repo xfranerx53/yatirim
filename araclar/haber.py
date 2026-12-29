@@ -107,19 +107,20 @@ def yorumla(aciklama, L, model=None):
         time.sleep(5)
     return None
 def puan(L):
-    """0-100: önem ve tazelik ağırlıklı etki; haber azsa 50'ye yaklaşır."""
-    s = n = 0
-    for h in L:
+    """0-100: önem ve tazelik ağırlıklı etki. Aynı olayı anlatan haberler bir kez sayılır; haber azsa 50'ye yaklaşır."""
+    O = {}
+    for i, h in enumerate(L):
         if not h.get("ilgili"): continue
-        w = h["onem"] * 0.5 ** ((SIMDI() - h["t"]).total_seconds() / 86400 / 5) * (1.3 if h.get("kap") else 1); s += w * h["etki"] / 2; n += w
-    return round(50 + 50 * s / (n + 3)) if n else 50
+        w = h["onem"] * 0.5 ** ((SIMDI() - h["t"]).total_seconds() / 86400 / 5) * (1.3 if h.get("kap") else 1); k = h.get("olay") or f"t{i}"
+        if k not in O or w * (1 + abs(h["etki"])) > O[k][0] * (1 + abs(O[k][1])): O[k] = (w, h["etki"])
+    n = sum(w for w, _ in O.values()); return round(50 + 50 * sum(w * e / 2 for w, e in O.values()) / (n + 3)) if n else 50
 def analiz(v, model=None):
     L = topla(v)
     if not L: return {"puan": None, "ozet": "Son iki haftada haber bulunamadı.", "olumlu": "", "risk": "", "haberler": []}
     y = yorumla(v["aciklama"], L, model)
     if y:
         g = {x["no"]: x for x in y["haberler"]}
-        for i, h in enumerate(L, 1): h.update({k: g[i][k] for k in ("ilgili", "etki", "onem", "neden")} if i in g else {"ilgili": False, "etki": 0, "onem": 1, "neden": ""})
+        for i, h in enumerate(L, 1): h.update({k: g[i][k] for k in ("ilgili", "etki", "onem", "olay", "neden")} if i in g else {"ilgili": False, "etki": 0, "onem": 1, "olay": 0, "neden": ""})
     out = {"puan": puan(L) if y else None, "ozet": y["ozet"] if y else "", "olumlu": y["olumlu"] if y else "", "risk": y["risk"] if y else "", "model": y["model"].split("/")[-1] if y else None,
            "haberler": [{k: (h[k].strftime("%Y-%m-%dT%H:%MZ") if k == "t" else h[k]) for k in ("baslik", "link", "kaynak", "t", "ilgili", "etki", "onem", "neden") if k in h} for h in L]}
     return out
