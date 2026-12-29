@@ -35,33 +35,52 @@ def endeks_katsayi(thy, donem):
             h = np.mean([abs(x / f - round(x / f)) for x in v])
             if h < en[0]: en = (h, f)
     return en[1] if en[0] < 0.02 else None
-def bist_duzelt(ham, thy):
-    """Endekslenmiş yıl sonlarını kendi döneminin TL'sine çevirir; enflasyon muhasebesi uygulayan şirketi işaretler."""
-    d = {k: dict(v) for k, v in ham.items() if not k.startswith("_")}; P = sorted(d)
-    def bol(k, f):
-        for x in d[k]:
-            if x != "sermaye": d[k][x] /= f
-    ufrs = False
-    if "2023-12" in d and "2024-03" in d and d["2024-03"]["varlik"] > 0:
-        r = np.log(d["2024-03"]["varlik"] / d["2023-12"]["varlik"]); ufrs = abs(r + np.log(TUFE["2023-12"]) - 0.13) < abs(r - 0.10)
-    else: ufrs = True                                                # kıyaslanacak dönem yoksa: Türkiye'de kural enflasyon muhasebesi
-    if ufrs:
-        for k in ("2022-12", "2023-12"):
-            if k in d: bol(k, TUFE[k])
-    for k in [x for x in P if x.endswith("-12") and x >= "2024"]:
-        f = endeks_katsayi(thy, k) or TUFE.get(k)
-        if f is None: d.pop(k)
-        elif f != 1.0: bol(k, f)
+# Ara dönem gelir tabloları, ertesi yılın aynı dönemi açıklanınca onun alım gücüne çevriliyor (kıyas sütunu). Bilançodaki "dönem net kârı" (dnet)
+# ise ilk hâliyle kalıyor; ikisinin oranı katsayıyı verir. 2023 ara dönemleri için TÜFE yıllık artışı kullanılır.
+ARA23 = {"2023-03": 1.6850, "2023-06": 1.7160, "2023-09": 1.4938}
+AKIS = ("satis", "brut", "faaliyet", "net", "isletme", "yatirim", "fcf", "amort")
+def ara_katsayi(B):
+    """{dönem: ortak katsayı}: enflasyon muhasebesi uygulayan şirketlerin net/dnet oranlarının ortancası"""
+    o = {}
+    for d in B.values():
+        for k, x in d.items():
+            if k.startswith("_") or k.endswith("-12") or k < "2024" or not x.get("dnet") or not x.get("net"): continue
+            f = x["net"] / x["dnet"]
+            if 1.02 < f < 1.9: o.setdefault(k, []).append(f)
+    return {k: float(np.median(v)) for k, v in o.items() if len(v) >= 5}
+def ufrs_mi(ham, ort):
+    """Enflasyon muhasebesi uyguluyor mu? Ara dönem katsayısı ortak değere yakınsa evet, 1 ise hayır."""
+    oy = [abs(x["net"] / x["dnet"] - 1) > 0.02 for k, x in ham.items() if k in ort and x.get("net") and x.get("dnet")]
+    return True if not oy else np.mean(oy) >= 0.5
+def bist_duzelt(ham, thy, ort):
+    """Her tutarı kendi döneminin TL'sine çevirir."""
+    d = {k: dict(v) for k, v in ham.items() if not k.startswith("_")}; ufrs = ufrs_mi(ham, ort)
+    def bol(k, f, L):
+        for x in L:
+            if d[k].get(x) is not None: d[k][x] /= f
+    for k in sorted(d):
+        hep = [x for x in d[k] if x not in ("sermaye", "dnet")]
+        if k.endswith("-12"):
+            if k >= "2024":
+                f = endeks_katsayi(thy, k) or TUFE.get(k)
+                if f is None: d.pop(k); continue
+                bol(k, f, hep)
+            elif ufrs and k in TUFE: bol(k, TUFE[k], hep)
+        elif ufrs:
+            if k in ARA23: bol(k, ARA23[k], AKIS)
+            elif k in ort:
+                x = d[k]; f = x["net"] / x["dnet"] if x.get("dnet") and x.get("net") else None
+                if f is None or not (abs(f - 1) < 0.01): bol(k, ort[k], AKIS)      # ertesi yılın raporu açıklanmamışsa oran 1'dir, dokunma
     return d, ufrs
 
-def bist_seri(ham, usd, thy):
+def bist_seri(ham, usd, thy, ortk):
     """Son 12 ay, dolar bazında. Nominal tablolar yıl ortalaması kurla, enflasyon muhasebeli olanlar dönem sonu kuruyla çevrilir."""
-    d, ufrs = bist_duzelt(ham, thy); P = sorted(d); out = {}
+    d, ufrs = bist_duzelt(ham, thy, ortk); P = sorted(d); out = {}
     son = lambda k: pd.Timestamp(int(k[:4]) + int(k[5:]) // 12, int(k[5:]) % 12 + 1, 1)
     kur = {k: float(usd.asof(son(k))) for k in P}; ort = {k: float(usd[(usd.index < son(k)) & (usd.index >= son(k) - pd.Timedelta(days=365))].mean()) for k in P}
     for k in P:
         y, p = int(k[:4]), int(k[5:]); o = {}; enf = ufrs and k >= "2023-12"; a, b = f"{y-1}-12", f"{y-1}-{p:02d}"
-        if ufrs and "2024-03" <= k <= "2024-09": continue            # geçiş yılı: önceki yıl çeyrekleri kıyaslanamıyor
+        if ufrs and "2022-12" <= k <= "2023-09": continue            # bu dönemlerin bugünkü hâli o gün bilinmiyordu (sonradan enflasyon muhasebesine çevrildi)
         for x in ("satis", "brut", "faaliyet", "net", "isletme", "yatirim", "fcf", "amort"):
             L = [(k, 1)] if p == 12 else [(k, 1), (a, 1), (b, -1)]
             if any(q not in d or d[q].get(x) is None for q, _ in L):
@@ -71,7 +90,7 @@ def bist_seri(ham, usd, thy):
         if "net" not in o or "satis" not in o: continue
         for x in ("varlik", "ozkaynak", "nakit", "finyat", "kvborc", "uvborc", "donen", "kvyuk"):
             if x in d[k]: o[x] = d[k][x] / kur[k]
-        o["sermaye"] = d[k].get("sermaye"); o["yayin"] = bist_yayin(k); o["kiyas_yok"] = ufrs and k in ("2023-12",); out[k] = o
+        o["sermaye"] = d[k].get("sermaye"); o["yayin"] = bist_yayin(k); out[k] = o
     if out:                                                          # bedelsizler fiyatta düzeltildiği için bugünkü ödenmiş sermaye geçerli
         s = next((ham[k]["sermaye"] for k in sorted((x for x in ham if not x.startswith("_")), reverse=True) if ham[k].get("sermaye")), None)
         for k in out: out[k]["sermaye"] = s
@@ -85,7 +104,7 @@ def temel(don, yil_once):
     if don["ozkaynak"] > 0: o["ozkar"] = np.clip(don["net"] / don["ozkaynak"], -1, 1)
     o["brutv"] = b(g("brut"), V); o["marj"] = b(g("faaliyet"), don["satis"]) if don["satis"] > 0 else None
     o["borc"] = ((g("kvborc") or 0) + (g("uvborc") or 0) - (g("nakit") or 0) - (g("finyat") or 0)) / V; o["cari"] = b(g("donen"), g("kvyuk"))
-    if yil_once and not don.get("kiyas_yok"):
+    if yil_once:
         e = yil_once
         if e["satis"] > 0: o["buyume"] = don["satis"] / e["satis"] - 1
         m0 = b(e.get("faaliyet"), e["satis"]) if e["satis"] > 0 else None

@@ -9,13 +9,13 @@ TEK = ["mom12", "mom6", "ay1", "o200", "o50_200", "zirve", "rsi", "boll", "macd"
 TEM = ["fk", "dd", "satisf", "nakitf", "ozkar", "brutv", "marj", "marjd", "buyume", "kard", "borc", "varlikb", "sulanma", "cari"]
 def panel():
     t = time.time(); F = V.fiyatlar([k + ".IS" for k in V.BIST] + V.ABD + ["USDTRY=X", "XU100.IS", "^GSPC"]); print("fiyat", len(F), round(time.time() - t))
-    B, A = V.bist_bilanco(V.BIST), V.abd_bilanco(V.ABD); usd = F["USDTRY=X"].a; L = []
+    B, A = V.bist_bilanco(V.BIST), V.abd_bilanco(V.ABD); usd = F["USDTRY=X"].a; L = []; ORT = O.ara_katsayi(B); print("ara dönem katsayıları", ORT)
     for pz, kodlar in (("BIST", V.BIST), ("ABD", V.ABD)):
         for k in kodlar:
             df = F.get(k + (".IS" if pz == "BIST" else ""))
             if df is None or len(df) < 300: continue
             tk = O.teknik(df)
-            try: tm = O.temel_tablo(O.bist_seri(B.get(k, {}), usd, B["THYAO"]) if pz == "BIST" else {a: dict(b) for a, b in A.get(k, {}).items()}, df, usd, pz == "BIST")
+            try: tm = O.temel_tablo(O.bist_seri(B.get(k, {}), usd, B["THYAO"], ORT) if pz == "BIST" else {a: dict(b) for a, b in A.get(k, {}).items()}, df, usd, pz == "BIST")
             except Exception as e: print("temel hata", k, repr(e)[:120]); tm = None
             x = tk.join(tm[[c for c in TEM + ["donem", "pd"] if c in tm]]) if tm is not None else tk
             for g in (21, 63, 126): x[f"g{g}"] = df.a.shift(-g) / df.a - 1

@@ -34,3 +34,6 @@ def birlestir(p):
     """{'teknik': x, 'temel': y, 'haber': z} -> ağırlıklı toplam (olmayan parça atlanır)"""
     v = {k: x for k, x in p.items() if x is not None and np.isfinite(x)}; w = sum(AGIRLIK[k] for k in v)
     return sum(AGIRLIK[k] * v[k] for k in v) / w if w >= 0.4 else None
+def topla(t, f):
+    """Teknik ve temelin ağırlıklı ortalaması; o gün bilanço bilgisi yoksa yalnızca teknik."""
+    w = AGIRLIK["teknik"] / (AGIRLIK["teknik"] + AGIRLIK["temel"]); return (t * w + f * (1 - w)).fillna(t)

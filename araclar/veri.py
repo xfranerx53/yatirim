@@ -61,7 +61,7 @@ def fiyatlar(semboller, yil=15, isci=4):
     return out
 
 # ---------- BIST bilançosu ----------
-KALEM = {"1A": "donen", "1AA": "nakit", "1AB": "finyat", "1BL": "varlik", "2A": "kvyuk", "2AA": "kvborc", "2BA": "uvborc", "2O": "ozkaynak", "2OA": "sermaye",
+KALEM = {"1A": "donen", "1AA": "nakit", "1AB": "finyat", "1BL": "varlik", "2A": "kvyuk", "2AA": "kvborc", "2BA": "uvborc", "2O": "ozkaynak", "2OA": "sermaye", "2OCF": "dnet",
          "3C": "satis", "3D": "brut", "3DF": "faaliyet", "3Z": "net", "4B": "amort", "4C": "isletme", "4CAI": "yatirim", "4CB": "fcf", "1AF": "stok", "1AC": "alacak"}
 def _isy(kod, donemler):
     q = {"companyCode": kod, "exchange": "TRY", "financialGroup": "XI_29"}
@@ -89,7 +89,7 @@ def son_donemler(n):
 def bist_bilanco(kodlar, ilk=2015, isci=5, gun=7):
     """{kod: {"2026-09": {...}}}. Eksikler indirilir; son dört dönem ile son iki yıl sonu haftada bir tazelenir
     (İş Yatırım yıl sonu tablolarını yeni dönem geldikçe o dönemin alım gücüne çeviriyor; bkz. olcut.bist_duzelt)."""
-    ob = oku("bist") or {}; kilit = threading.Lock(); isler = []; bug = BUGUN.toordinal()
+    ob = oku("bist2") or {}; kilit = threading.Lock(); isler = []; bug = BUGUN.toordinal()
     ad = lambda x: f"{x[0]}-{x[1]:02d}"; D = son_donemler((BUGUN.year - ilk + 1) * 4); taze = set(D[:4]) | set([x for x in D if x[1] == 12][:2])
     yeni_yay = [x for x in D[:2]]                      # açıklanmış olabilecek en yeni dönemler
     if ob.get("THYAO"):                                # THY'nin yıl sonu değeri değiştiyse endeksleme değişmiştir: hepsini tazele
@@ -110,7 +110,7 @@ def bist_bilanco(kodlar, ilk=2015, isci=5, gun=7):
         with kilit: ob[k].update(r); ob[k]["_yok"] = sorted(set(ob[k].get("_yok", [])) | (eski - set(r))); ob[k]["_t"] = bug
     t = time.time()
     with ThreadPoolExecutor(isci) as ex: list(ex.map(f, isler))
-    print(f"BIST bilanço: {len(isler)} istek, {time.time()-t:.0f} sn"); sakla("bist", ob); return ob
+    print(f"BIST bilanço: {len(isler)} istek, {time.time()-t:.0f} sn"); sakla("bist2", ob); return ob
 
 def bist_yayin(donem):
     """Bilançonun en geç bilinebileceği gün (ihtiyatlı). Enflasyon muhasebesine geçişte süreler uzatılmıştı."""

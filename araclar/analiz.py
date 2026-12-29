@@ -25,7 +25,7 @@ F = V.fiyatlar([k + ".IS" for k in ev_b] + ev_a + EK, 8)
 eksik = [v["yahoo"] for v in LISTE if v["yahoo"] not in F]
 if eksik: print("eksik fiyat, yeniden:", eksik); F.update(V.fiyatlar(eksik, 8, 1))
 usd = F["USDTRY=X"].a
-B, A = V.bist_bilanco(ev_b), V.abd_bilanco(ev_a, tazele=set(abd) | set(fon_h))
+B, A = V.bist_bilanco(ev_b), V.abd_bilanco(ev_a, tazele=set(abd) | set(fon_h)); ORT = O.ara_katsayi(B)
 
 # ---------- piyasa içi puanlar ----------
 def piyasa(kodlar, sembol, bist_mi):
@@ -35,7 +35,7 @@ def piyasa(kodlar, sembol, bist_mi):
         if df is None or len(df) < 60: continue
         TK[k] = O.teknik(df)
         try:
-            d = O.bist_seri(B.get(k, {}), usd, B["THYAO"]) if bist_mi else {a: dict(b) for a, b in A.get(k, {}).items()}
+            d = O.bist_seri(B.get(k, {}), usd, B["THYAO"], ORT) if bist_mi else {a: dict(b) for a, b in A.get(k, {}).items()}
             t = O.temel_tablo(d, df, usd, bist_mi) if d else None
             if t is not None: TM[k] = t; DN[k] = d
         except Exception as e: print("temel hata", k, repr(e)[:120])
@@ -45,7 +45,7 @@ def piyasa(kodlar, sembol, bist_mi):
         M[c] = M[c].reindex(columns=sorted(TK))
     T, Fm, S = U.hisse_puan(M); return {"T": T, "F": Fm, "S": S, "M": M, "TK": TK, "TM": TM, "DN": DN, "R": {c: U.sira(m) for c, m in M.items()}}
 PB, PA = piyasa(ev_b, lambda k: k + ".IS", True), piyasa(ev_a, lambda k: k, False)
-topla = lambda t, f: (t * U.AGIRLIK["teknik"] + f * U.AGIRLIK["temel"]) / (U.AGIRLIK["teknik"] + U.AGIRLIK["temel"])
+topla = U.topla
 
 # ---------- geçmişteki isabet (bütün şirketler, 2021'den beri ay sonları) ----------
 def sinama(P, sembol):
@@ -123,15 +123,15 @@ def sina(s, a, para, kapanis):
 # ---------- varlıklar ----------
 VAR, SERI, HB = [], {}, {}
 _e = yukle("analiz.json", {}); ESKI = {v["ad"]: v for v in _e.get("varliklar", [])}; ESKI_T = datetime.datetime.strptime(_e["guncelleme"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=datetime.timezone.utc) if _e.get("guncelleme") else None
-def ekle(v, para, T, Fm, a, kapanis, detay):
-    ad = v["ad"]; tp = topla(T, Fm) if Fm is not None and Fm.dropna().size else T; h = H.analiz(v); HB[ad] = h
+def ekle(v, para, T, Fm, a, kapanis, detay, gecmis_temel=True):
+    ad = v["ad"]; tp = topla(T, Fm.reindex(T.index)) if Fm is not None and gecmis_temel and Fm.dropna().size else T; h = H.analiz(v); HB[ad] = h
     if h["puan"] is None and h["haberler"] and ESKI.get(ad, {}).get("haber_detay", {}).get("puan") is not None and ESKI_T and (SIMDI - ESKI_T).total_seconds() < 36 * 3600: h = HB[ad] = ESKI[ad]["haber_detay"]
     son = lambda s: r(s.dropna().iloc[-1], 0) if s is not None and s.dropna().size and (a.index[-1] - s.dropna().index[-1]).days < 12 else None
     p = {"teknik": son(T), "temel": son(Fm), "haber": h["puan"]}; toplam = U.birlestir(p) if p["teknik"] is not None or p["temel"] is not None else None
     o = {"ad": ad, "tip": v.get("tip", "fon"), "para": para, "fiyat": r(kapanis.iloc[-1], 4 if kapanis.iloc[-1] < 10 else 2), "gun_degisim": r(100 * (kapanis.iloc[-1] / kapanis.iloc[-2] - 1), 2), "tarih": str(kapanis.index[-1].date()), "puan": r(toplam, 0), **p,
          "bolge": None if toplam is None else "al" if round(toplam) >= U.AL else "sat" if round(toplam) <= U.SAT else "bekle", **detay, "haber_detay": h}
     if T.dropna().size > 200:
-        o["test"] = sina(tp, a, para, kapanis); x = pd.DataFrame({"p": tp, "t": T, "f": Fm if Fm is not None else np.nan}).reindex(kapanis.index, method="ffill", limit=5); x = x[x.index >= x.index[-1] - pd.DateOffset(years=YIL)]; x = x[x.p.notna()]
+        o["test"] = sina(tp, a, para, kapanis); x = pd.DataFrame({"p": tp, "t": T, "f": Fm if Fm is not None and gecmis_temel else np.nan}).reindex(kapanis.index, method="ffill", limit=5); x = x[x.index >= x.index[-1] - pd.DateOffset(years=YIL)]; x = x[x.p.notna()]
         SERI[ad] = {"t": [str(t.date()) for t in x.index], "p": [int(round(q)) for q in x.p], "k": [int(round(q)) if np.isfinite(q) else None for q in x.t], "f": [int(round(q)) if np.isfinite(q) else None for q in x.f]}
     VAR.append(o); print(f"{ad:20} puan {o['puan']} T {p['teknik']} F {p['temel']} H {p['haber']} haber {len(h['haberler'])} | {(o.get('test') or {}).get('sim', {}).get('getiri')} / {(o.get('test') or {}).get('sim', {}).get('altut')}", flush=True)
 
@@ -166,7 +166,7 @@ def tekli(v, para, df, isaret, Fm, detay, temel_ad):
     tk = O.teknik(isaret); T, z = U.tek_yon(tk); s = tk.iloc[-1]; g = [(abs(z[c].iloc[-1] - 50), yon_iyi(c, s[c]), yon_cumle(c, s[c])) for c in U.YON if np.isfinite(s[c]) and yon_cumle(c, s[c])]; g.sort(key=lambda x: -x[0])
     d = {"yon": [[YON_AD[c], r(s[c], 4), r(z[c].iloc[-1], 0)] for c in U.YON if np.isfinite(s[c])], "klasik": klasik(df if len(df) > 60 else isaret), "oynaklik": r(100 * s.oynak, 0), "temel_ad": temel_ad, **detay}
     if len(df) > 63: d["destek"], d["direnc"] = r(df.l[-63:].min()), r(df.h[-63:].max())
-    d["arti"], d["eksi"] = detay.get("_a", []) + [x[2] for x in g if x[1]][:3], detay.get("_e", []) + [x[2] for x in g if not x[1]][:3]; d.pop("_a", 0); d.pop("_e", 0); ekle(v, para, T, Fm, df.a, df.c, d)
+    d["arti"], d["eksi"] = detay.get("_a", []) + [x[2] for x in g if x[1]][:3], detay.get("_e", []) + [x[2] for x in g if not x[1]][:3]; d.pop("_a", 0); d.pop("_e", 0); ekle(v, para, T, Fm, df.a, df.c, d, gecmis_temel=not detay.get("benzer"))
 
 for v in LISTE:
     try:
