@@ -47,14 +47,19 @@
     var v = D.skor && D.skor.varliklar.find(function (x) { return x.ad === ad; }); return v && v.gun_degisim != null ? v.gun_degisim / 100 : null;
   }
   var tl = function (n, p) { return p === 'USD' ? n * (D.kur || 0) : n; };
+  /* Enflasyon tek yerden: ayar/enflasyon {tl, usd, oto}. Sepet, alım para birimine göre birini kullanır. oto: son açıklanan resmî oran. */
+  function enfOran(b) {
+    var e = D.ayar.enflasyon || {}, k = b === 'USD' ? 'usd' : 'tl', r = D.resmi && D.resmi[k];
+    return e.oto && r ? +r.oran : e[k] != null ? +e[k] : k === 'usd' ? 5 : 50;
+  }
   function sepetler() {
-    var bagli = {}, L = D.sepetler.slice(); L.forEach(function (s) { H.sepetVarliklari(s).forEach(function (a) { bagli[a] = 1; }); });
-    Object.keys(POZ).forEach(function (a) { if (!bagli[a] && POZ[a].adet > 0) L.push({ id: '_' + a, name: a, currency: paraB(a), oto: a, yillik: paraB(a) === 'USD' ? 5 : 50, hedef: paraB(a) === 'USD' ? 5 : 15 }); });
+    var bagli = {}, L = D.sepetler.map(function (s) { return Object.assign({}, s, { yillik: enfOran(s.currency) }); }); L.forEach(function (s) { H.sepetVarliklari(s).forEach(function (a) { bagli[a] = 1; }); });
+    Object.keys(POZ).forEach(function (a) { if (!bagli[a] && POZ[a].adet > 0) L.push({ id: '_' + a, name: a, currency: paraB(a), oto: a, yillik: enfOran(paraB(a)), hedef: paraB(a) === 'USD' ? 5 : 15 }); });
     return L;
   }
   var sepetBul = function (ad) { return sepetler().find(function (s) { return H.sepetVarliklari(s).indexOf(ad) >= 0; }) || {}; };
   var sepetAd = function (s) { return s.name === NAKIT ? 'Nakit dolar' : s.name; };
-  var hazir = function () { return D.sepetHazir && D.defterHazir && D.tanim.length && D.kur && (D.skor || D.canli); };
+  var hazir = function () { return D.sepetHazir && D.defterHazir && D.ayarHazir && (D.resmi || D.resmiYok || !(D.ayar.enflasyon || {}).oto) && D.tanim.length && D.kur && (D.skor || D.canli); };
 
   /* ---------- toplam ---------- */
   function toplam() {
@@ -356,14 +361,24 @@
   /* ---------- Ayarlar ---------- */
   function cizAyar() {
     var h = D.ayar.hedef || {}; [['hAlt', 'alt'], ['hUst', 'ust'], ['hAylik', 'aylik']].forEach(function (x) { if (document.activeElement !== $(x[0])) $(x[0]).value = h[x[1]] ? sayi(+h[x[1]]) : ''; });
-    if (!$('ySepet').contains(document.activeElement)) $('ySepet').innerHTML = D.sepetler.map(function (s) {
-      return '<details class="sepet" style="padding:12px 0"><summary><span class="kalin">' + esc(sepetAd(s)) + '</span><span class="soluk" style="font-size:13px">enflasyon %' + esc(s.yillik) + ', reel kâr %' + esc(s.hedef) + '</span></summary><div class="izgara" data-ayar="' + esc(s.id) + '"><label>Ad<input data-alan="name" value="' + esc(s.name) + '"></label><label>Platform<select data-alan="platform">' + ['', 'Binance', 'QNB Yatırım', 'Midas', 'Diğer'].map(function (p) { return '<option value="' + p + '"' + (p === (s.platform || '') ? ' selected' : '') + '>' + (p || 'Seçilmedi') + '</option>'; }).join('') + '</select></label><label>Yıllık enflasyon (%)<input data-alan="yillik" inputmode="decimal" value="' + esc(String(s.yillik).replace('.', ',')) + '"></label><label>Yıllık reel kâr (%)<input data-alan="hedef" inputmode="decimal" value="' + esc(String(s.hedef).replace('.', ',')) + '"></label></div></details>';
+    var en = D.ayar.enflasyon || {}, rs = D.resmi; [['eTl', 'TL'], ['eUsd', 'USD']].forEach(function (x) { var i = $(x[0]); if (document.activeElement !== i) i.value = String(enfOran(x[1])).replace('.', ','); i.disabled = !!(en.oto && rs); });
+    $('eOto').checked = !!en.oto; $('eOto').disabled = !rs;
+    $('eNot').textContent = rs ? 'Son açıklanan resmî yıllık oran: TL ' + oran(rs.tl.oran / 100, 2) + ' (' + ayY(rs.tl.ay) + '), dolar ' + oran(rs.usd.oran / 100, 1) + ' (' + ayY(rs.usd.ay) + ').' : '';
+    if (!$('ySepet').contains(document.activeElement)) $('ySepet').innerHTML = sepetler().filter(function (s) { return s._k != null; }).map(function (s) {
+      return '<details class="sepet" style="padding:12px 0"><summary><span class="kalin">' + esc(sepetAd(s)) + '</span><span class="soluk" style="font-size:13px">' + (s.currency === 'USD' ? 'dolar' : 'TL') + ' enflasyonu %' + esc(String(s.yillik).replace('.', ',')) + ', reel kâr %' + esc(String(s.hedef).replace('.', ',')) + '</span></summary><div class="izgara" data-ayar="' + esc(s.id) + '"><label>Ad<input data-alan="name" value="' + esc(s.name) + '"></label><label>Platform<select data-alan="platform">' + ['', 'Binance', 'QNB Yatırım', 'Midas', 'Diğer'].map(function (p) { return '<option value="' + p + '"' + (p === (s.platform || '') ? ' selected' : '') + '>' + (p || 'Seçilmedi') + '</option>'; }).join('') + '</select></label><label class="tam">Yıllık reel kâr (%)<input data-alan="hedef" inputmode="decimal" value="' + esc(String(s.hedef).replace('.', ',')) + '"></label></div></details>';
     }).join('');
     cizBildirim();
   }
+  var ayY = function (a) { return new Date(a + '-15T12:00').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }); };
+  function enfKaydet(k, v) {
+    var once = D.ayar.enflasyon || {}, y = { tl: once.tl != null ? +once.tl : 50, usd: once.usd != null ? +once.usd : 5, oto: !!once.oto };
+    if (k !== 'oto') { v = /^\s*\d[\d.,]*\s*$/.test(v) ? oku(v) : NaN; if (!(v >= 0 && v <= 300)) { mesaj('0 ile 300 arası bir oran yaz.'); return cizAyar(); } }
+    if (y[k] === v && D.ayar.enflasyon) return; y[k] = v;
+    yol('ayar/enflasyon').set(y).then(function () { mesaj('Kaydedildi, bütün sepetlere uygulandı.'); }).catch(function () { mesaj('Kaydedilemedi.'); });
+  }
   function sepetAyar(id, alan, v) {
     var s = D.sepetler.find(function (x) { return x.id === id; }); if (!s) return;
-    if (alan === 'yillik' || alan === 'hedef') v = String(oku(v)); else if (alan === 'name') { v = v.trim(); if (!v) return mesaj('Sepet adı boş olamaz.'); }
+    if (alan === 'hedef') v = String(oku(v)); else if (alan === 'name') { v = v.trim(); if (!v) return mesaj('Sepet adı boş olamaz.'); }
     if (String(s[alan] || '') === v) return;
     yol('portfolios/' + s._k + '/' + alan).set(v).then(function () { mesaj('Kaydedildi.'); }).catch(function () { mesaj('Kaydedilemedi.'); });
   }
@@ -470,6 +485,7 @@
   var al = function (f) { return fetch(f + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
   al('semboller.json').then(function (j) { D.tanim = j.liste.map(function (x) { return { ad: x.ad, yahoo: x.yahoo, tip: x.tip, para: x.para }; }).concat((j.fonlar || []).map(function (x) { return { ad: x.ad, kod: x.kod, tip: 'fon', para: x.para }; })); fiyatCek(); degisti(); }).catch(function () { mesaj('Varlık listesi yüklenemedi. Sayfayı yenile.'); });
   al('analiz.json').then(function (j) { D.skor = j; durumYaz(); ciz(); }).catch(function () {});
+  al('enflasyon.json').then(function (j) { if (j && j.tl && j.usd) D.resmi = j; else D.resmiYok = 1; degisti(); }).catch(function () { D.resmiYok = 1; degisti(); });
   al('gecmis.json').then(function (j) { D.gecmis = j; ciz(); }).catch(function () {});
   setInterval(function () { if (!document.hidden) fiyatCek(); }, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) fiyatCek(); });
@@ -481,7 +497,7 @@
     var hata = function () { mesaj('Veriler okunamadı. Bağlantını kontrol et, kayıtların değişmedi.', 8000); };
     yol('portfolios').on('value', function (s) { var v = s.val() || []; D.sepetler = Object.keys(v).filter(function (k) { return v[k] && v[k].id; }).map(function (k) { return Object.assign({ _k: k }, v[k]); }); D.sepetHazir = true; degisti(); }, hata);
     yol('defter').on('value', function (s) { D.defter = H.liste(s.val()); D.defterHazir = true; degisti(); }, hata);
-    yol('ayar').on('value', function (s) { D.ayar = s.val() || {}; degisti(); }, hata);
+    yol('ayar').on('value', function (s) { D.ayar = s.val() || {}; D.ayarHazir = true; degisti(); }, hata);
     yol('bildirim').on('value', function (s) { D.bildirim = s.val() || {}; ciz(); }, hata);
     aboneBak().then(function () { senkron(); }).catch(function () {});
   }
@@ -510,7 +526,7 @@
   });
   document.addEventListener('change', function (e) {
     var t = e.target, d = t.dataset;
-    if (d.haric) { if (t.checked) delete D.haric[d.haric]; else D.haric[d.haric] = 1; tercih(); cizMaas(); } else if (d.alan) sepetAyar(t.closest('[data-ayar]').dataset.ayar, d.alan, t.value); else if (t.id === 'aAd') alarmIpucu();
+    if (d.haric) { if (t.checked) delete D.haric[d.haric]; else D.haric[d.haric] = 1; tercih(); cizMaas(); } else if (d.enf) { t.blur(); enfKaydet(d.enf, t.type === 'checkbox' ? t.checked : t.value); } else if (d.alan) sepetAyar(t.closest('[data-ayar]').dataset.ayar, d.alan, t.value); else if (t.id === 'aAd') alarmIpucu();
     else if (d.bk) { var g = {}; if (t.type === 'checkbox') g[d.bk] = t.checked; else if (d.bk === 'maasGunu') { var n = Math.round(oku(t.value)); if (n < 1 || n > 31) return mesaj('1 ile 31 arası bir gün yaz.'); g.maasGunu = n; } else { var y = oku(t.value); if (!(y >= 1)) return mesaj('En az 1 yaz.'); g.oynak = y; } t.blur(); bKaydet(g); }
   });
   document.addEventListener('submit', function (e) {

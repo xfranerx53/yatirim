@@ -114,7 +114,17 @@
         <label class="tam">Aylık katkı (₺)<input id="hAylik" inputmode="numeric" autocomplete="off"></label>
       </div><div class="dugmeler"><button class="dugme">Hedefi kaydet</button></div></form>
     </section>
-    <section class="blok"><h2>Sepetler</h2><p class="not" style="margin-bottom:12px">Enflasyon ve reel kâr, başabaş ve hedef satış rakamlarını belirler.</p><div id="ySepet"></div></section>
+    <section class="blok">
+      <h2>Enflasyon</h2>
+      <p class="not" style="margin-bottom:12px">TL ile alınanlara TL enflasyonu, dolarla alınanlara dolar enflasyonu uygulanır. Başabaş ve hedef satış rakamlarını belirler.</p>
+      <div class="izgara">
+        <label>TL enflasyonu (yıllık %)<input id="eTl" data-enf="tl" inputmode="decimal" autocomplete="off"></label>
+        <label>Dolar enflasyonu (yıllık %)<input id="eUsd" data-enf="usd" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <label class="onay" style="margin-top:10px"><input type="checkbox" id="eOto" data-enf="oto"> <span>Resmî oranı kendisi takip etsin</span></label>
+      <p class="not" id="eNot"></p>
+    </section>
+    <section class="blok"><h2>Sepetler</h2><p class="not" style="margin-bottom:12px">Reel kâr, enflasyonun üstüne istediğin yıllık kazançtır. Hedef satış rakamına eklenir.</p><div id="ySepet"></div></section>
     <section class="blok">
       <h2>Yedek</h2>
       <p class="not">Her gün otomatik yedek alınır. Buradan indirdiğin dosya defteri, sepetleri ve ayarları birlikte içerir ve geri yüklenebilir.</p>

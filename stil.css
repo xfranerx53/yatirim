@@ -95,6 +95,7 @@ details > summary + * { margin-top: 12px; }
 label { display: block; font-size: 13px; color: var(--soluk); }
 input:not([type=checkbox]), select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 10px 12px; font-size: 16px; color: var(--yazi); background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 6px; }
 input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--tabela); margin: 0; flex: none; }
+input:disabled { opacity: .6; }
 .onay { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: var(--yazi); }
 .izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .izgara .tam { grid-column: 1 / -1; }
